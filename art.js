@@ -216,7 +216,7 @@ function wallFloor(p,c,x,y,w,hz,h,o={}){
   p.f(R(x,hz-16,w,20,3),mix(o.panel?c.panel:c.wood,c.dark,.3),{sh:4,nl:1})}
 const bricks=(x,y,w,h)=>{const q=mulberry(5);let d='';for(let i=0;i<46;i++){const r=(q()*h/30|0),c=(q()*w/66|0);d+=R(x+c*66+(r%2)*33,y+r*30,54,21,6)}return d};
 const stripes=(x,y,w,h,s)=>{let d='';for(let i=x;i<x+w;i+=s*2)d+=R(i,y,s,h,0);return d};
-const tiles=(x,y,w,h)=>{let d='',v=w/2+x;const rows=[];for(let yy=0,g=34;yy<h;yy+=g,g*=1.26)rows.push([yy,Math.min(h,yy+g)]);rows.forEach(([a,b],j)=>{const k=t=>1+t/h*.75;for(let i=-16;i<16;i++)if((i+j)%2===0){const s=78;d+=P([v+i*s*k(a),y+a],[v+(i+1)*s*k(a),y+a],[v+(i+1)*s*k(b),y+b],[v+i*s*k(b),y+b])}});return d};
+const tiles=(x,y,w,h,to=h)=>{let d='',v=w/2+x;const rows=[];for(let yy=0,g=34;yy<to;yy+=g,g*=1.26)rows.push([yy,Math.min(to,yy+g)]);rows.forEach(([a,b],j)=>{const k=t=>1+t/h*.75;for(let i=-16;i<16;i++)if((i+j)%2===0){const s=78;d+=P([v+i*s*k(a),y+a],[v+(i+1)*s*k(a),y+a],[v+(i+1)*s*k(b),y+b],[v+i*s*k(b),y+b])}});return d};
 function win(p,c,x,y,w,h,o={}){ // window with a view; origin top-left of the glass
   const ar=o.arch?w*.42:0,D=(m)=>ar?`M${x-m} ${y+h+m}V${y+ar}C${x-m} ${y-ar*.32-m} ${x+w+m} ${y-ar*.32-m} ${x+w+m} ${y+ar}V${y+h+m}Z`:R(x-m,y-m,w+2*m,h+2*m,m?10:3),q=mulberry(o.seed||3),X=[[R(x-9,y+h*.35,w+18,h,0),c.sky[1],h*.2]];
   p.f(D(18),o.frame||c.wood,{sh:9});
@@ -1543,8 +1543,8 @@ const stGoods={
 };
 // ---------- street furniture
 const stStone=c=>mix(c.floor,'#e9dcc4',.5);
-// pavement slabs from y0 (at the wall) to y1
-function stPave(p,c,y0,y1,col,o={}){const k=col||mix(c.floor,c.cream,.52);p.f(R(-20,y0,1640,y1-y0+4,0),k,{sh:0,nr:1});const vx=o.vx??800,vy=o.vy??y0-420;let y=y0,h=o.h||26,r=0,d='',T='',U='';while(y<y1){const Y=Math.min(y1,y+h),sw=(o.w||150),f=(Y0,i)=>vx+(i*sw+(r%2)*sw/2-1400)*(Y0-vy)/(y1-vy);for(let i=-3;i<24;i++){const a=f(y,i),b=f(Y,i);if(b<-60||a>1660)continue;d+=`M${f1(a)} ${f1(y)}L${f1(b)} ${f1(Y)}`;const z=(i*13+r*7)%9;if(z===0||z===4){const q=P([f1(a),f1(y)],[f1(f(y,i+1)),f1(y)],[f1(f(Y,i+1)),f1(Y)],[f1(b),f1(Y)]);z?T+=q:U+=q}}d+=`M-20 ${f1(Y)}H1620`;y=Y;h*=1.3;r++}
+// pavement slabs from y0 (at the wall) to y1. o.to lets the same slabs run on further than that
+function stPave(p,c,y0,y1,col,o={}){const end=o.to||y1,k=col||mix(c.floor,c.cream,.52);p.f(R(-20,y0,1640,end-y0+4,0),k,{sh:0,nr:1});const vx=o.vx??800,vy=o.vy??y0-420;let y=y0,h=o.h||26,r=0,d='',T='',U='';while(y<end){const Y=Math.min(end,y+h),sw=(o.w||150),f=(Y0,i)=>vx+(i*sw+(r%2)*sw/2-1400)*(Y0-vy)/(y1-vy);for(let i=-3;i<24;i++){const a=f(y,i),b=f(Y,i);if(b<-60||a>1660)continue;d+=`M${f1(a)} ${f1(y)}L${f1(b)} ${f1(Y)}`;const z=(i*13+r*7)%9;if(z===0||z===4){const q=P([f1(a),f1(y)],[f1(f(y,i+1)),f1(y)],[f1(f(Y,i+1)),f1(Y)],[f1(b),f1(Y)]);z?T+=q:U+=q}}d+=`M-20 ${f1(Y)}H1620`;y=Y;h*=1.3;r++}
   p.f(T||'M0 0Z',mix(k,c.cream,.4),{sh:0,a:.8});p.f(U||'M0 0Z',mix(k,c.wood,.09),{sh:0,a:.9});p.l(d,mix(k,c.wood,.26),2.4,{a:.6})}
 // rounded cobbles; rows grow toward the viewer. D(y) = [left,right] limits
 function stCobble(p,c,y0,y1,o={}){const k=o.col||mix(c.woodL,'#c3a98c',.5),q=mulberry(o.seed||5),lim=o.lim||(()=>[-20,1620]);p.f(o.path||R(-20,y0,1640,y1-y0+20,0),mix(k,c.wood,.2),{sh:0,nr:1});let A=['','',''],y=y0,h=o.h||9,g=o.g||1.13,r=0;while(y<y1){const w=h*2.2,[a,b]=lim(y+h/2);let x=a-(r%2)*w*.5-q()*w*.3;while(x<b){const ww=w*(.8+q()*.45);const l=Math.max(a,x),e=Math.min(b,x+ww-h*.16);if(e-l>h*.5)A[q()<.62?0:q()<.55?1:2]+=R(f1(l),f1(y+h*.07),f1(e-l),f1(h*.84),f1(h*.36));x+=ww}y+=h;h*=g;r++}
@@ -2088,8 +2088,8 @@ DOMEX={
 
 const waiter=(o={})=>p=>critter(p,'bear',{build:'dome',fur:'honey',apron:c.cream,mark:c.red,arms:'rest',eyes:'dot',...o});
 // a round table seen from the chair: gingham in perspective
-function bigTable(p){const cx=800,cy=1016,rx=1010,ry=376,V=150,rows=[640,668,700,738,783,836,900,976];let d='';
- for(let i=-13;i<=13;i+=2){const a=x=>cx+x*(620-V)/750*1,b=x=>cx+x*(960-V)/750;d+=P([a((i-.5)*82),620],[a((i+.5)*82),620],[b((i+.5)*82),960],[b((i-.5)*82),960])}
+function bigTable(p,low=960){const cx=800,cy=1016,rx=1010,ry=376,V=150,rows=[640,668,700,738,783,836,900,976,1066,1172,1300];let d='';
+ for(let i=-13;i<=13;i+=2){const a=x=>cx+x*(620-V)/750*1,b=x=>cx+x*(low-V)/750;d+=P([a((i-.5)*82),620],[a((i+.5)*82),620],[b((i+.5)*82),low],[b((i-.5)*82),low])}
  for(let i=0;i<rows.length-1;i+=2)d+=P([-60,rows[i]],[1660,rows[i]],[1660,rows[i+1]],[-60,rows[i+1]]);
  p.f(E(cx,cy+10,rx+10,ry+16),mix(c.pink,c.wood,.4),{sh:0,a:.5,edge:4});p.f(E(cx,cy,rx,ry),c.pink,{sh:16,x:[[d,c.cream,.9,.72]]});p.d(E(cx,cy+6,rx-26,ry-15),3,c.pink)}
 const sit=(p,x,y,rx,ry)=>p.f(E(x,y,rx,ry),mix(c.pink,c.wood,.5),{sh:0,a:.42,edge:2.5,nr:1,nl:1,tooth:0});
@@ -2190,7 +2190,13 @@ const printed=(p,fn)=>{const ink=inkOf(),line=(d,k,w)=>p.l(d,k,w,{amp:.4,tooth:.
   line(frameLine(156,42,1288,812,26,15),ink,3);line(frameLine(163,49,1274,798,26,15),ink,1.5);
   fn()};
 
-const LAYERS={...ANIMALS,
+// tall screens see more of the ground: each scene goes on below its picture, from BELOW down, and fades in over the picture's edge
+const BELOW=884,under=(p,fn)=>{p.box=[0,0,W,346];p.at(0,-BELOW,1,fn);const S=GS,q=p.g.createLinearGradient(0,0,0,16*S);q.addColorStop(0,'#0000');q.addColorStop(1,'#000');p.g.save();p.g.globalCompositeOperation='destination-in';p.g.fillStyle=q;p.g.fillRect(0,0,p.cv.width,p.cv.height);p.g.restore()};
+const MORE=[['street',p=>under(p,()=>p.at(0,-STVIEW.up*STVIEW.k,STVIEW.k,()=>stPave(p,c,736,900,null,{to:1130})))],
+ ['floor',p=>under(p,()=>p.f(R(-20,596,1640,660,0),c.floor,{sh:0,nl:1,x:[[marks(21,-20,596,1440,660,60,220,9),c.floorD,2,.4],[tiles(-20,596,1640,324,660),c.tile2||mix(c.floor,c.cream,.75),1.3,.75]]}))],
+ ['cloth',p=>under(p,()=>bigTable(p,1260))]];
+
+const LAYERS={...ANIMALS,more:MORE,
  // ---- outside
  out:p=>{window.NOBEAR=1;stBlossom(p,c);const S=GS,[x,y,w,h]=LEAF;p.g.clearRect(x*S,y*S,w*S,h*S)},
  leaf:p=>{p.at(0,-STVIEW.up*STVIEW.k,STVIEW.k,()=>p.at(1130,736,1,()=>stDoor(p,c,204,404,{nosign:1,woodp:1,plainfan:1})));keep(p,LEAF)},

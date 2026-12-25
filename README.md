@@ -12,7 +12,7 @@ The game is plain HTML, CSS and JavaScript, with nothing to install or build. It
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. It is made for a computer, with a mouse or a keyboard.
+Then open http://localhost:8000. It fits phones, tablets and computers, and works with touch, a mouse or a keyboard.
 
 ## What is where
 

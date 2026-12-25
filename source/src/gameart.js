@@ -18,8 +18,8 @@ const DOMEX={
 
 const waiter=(o={})=>p=>critter(p,'bear',{build:'dome',fur:'honey',apron:c.cream,mark:c.red,arms:'rest',eyes:'dot',...o});
 // a round table seen from the chair: gingham in perspective
-function bigTable(p){const cx=800,cy=1016,rx=1010,ry=376,V=150,rows=[640,668,700,738,783,836,900,976];let d='';
- for(let i=-13;i<=13;i+=2){const a=x=>cx+x*(620-V)/750*1,b=x=>cx+x*(960-V)/750;d+=P([a((i-.5)*82),620],[a((i+.5)*82),620],[b((i+.5)*82),960],[b((i-.5)*82),960])}
+function bigTable(p,low=960){const cx=800,cy=1016,rx=1010,ry=376,V=150,rows=[640,668,700,738,783,836,900,976,1066,1172,1300];let d='';
+ for(let i=-13;i<=13;i+=2){const a=x=>cx+x*(620-V)/750*1,b=x=>cx+x*(low-V)/750;d+=P([a((i-.5)*82),620],[a((i+.5)*82),620],[b((i+.5)*82),low],[b((i-.5)*82),low])}
  for(let i=0;i<rows.length-1;i+=2)d+=P([-60,rows[i]],[1660,rows[i]],[1660,rows[i+1]],[-60,rows[i+1]]);
  p.f(E(cx,cy+10,rx+10,ry+16),mix(c.pink,c.wood,.4),{sh:0,a:.5,edge:4});p.f(E(cx,cy,rx,ry),c.pink,{sh:16,x:[[d,c.cream,.9,.72]]});p.d(E(cx,cy+6,rx-26,ry-15),3,c.pink)}
 const sit=(p,x,y,rx,ry)=>p.f(E(x,y,rx,ry),mix(c.pink,c.wood,.5),{sh:0,a:.42,edge:2.5,nr:1,nl:1,tooth:0});
@@ -120,7 +120,13 @@ const printed=(p,fn)=>{const ink=inkOf(),line=(d,k,w)=>p.l(d,k,w,{amp:.4,tooth:.
   line(frameLine(156,42,1288,812,26,15),ink,3);line(frameLine(163,49,1274,798,26,15),ink,1.5);
   fn()};
 
-const LAYERS={...ANIMALS,
+// tall screens see more of the ground: each scene goes on below its picture, from BELOW down, and fades in over the picture's edge
+const BELOW=884,under=(p,fn)=>{p.box=[0,0,W,346];p.at(0,-BELOW,1,fn);const S=GS,q=p.g.createLinearGradient(0,0,0,16*S);q.addColorStop(0,'#0000');q.addColorStop(1,'#000');p.g.save();p.g.globalCompositeOperation='destination-in';p.g.fillStyle=q;p.g.fillRect(0,0,p.cv.width,p.cv.height);p.g.restore()};
+const MORE=[['street',p=>under(p,()=>p.at(0,-STVIEW.up*STVIEW.k,STVIEW.k,()=>stPave(p,c,736,900,null,{to:1130})))],
+ ['floor',p=>under(p,()=>p.f(R(-20,596,1640,660,0),c.floor,{sh:0,nl:1,x:[[marks(21,-20,596,1440,660,60,220,9),c.floorD,2,.4],[tiles(-20,596,1640,324,660),c.tile2||mix(c.floor,c.cream,.75),1.3,.75]]}))],
+ ['cloth',p=>under(p,()=>bigTable(p,1260))]];
+
+const LAYERS={...ANIMALS,more:MORE,
  // ---- outside
  out:p=>{window.NOBEAR=1;stBlossom(p,c);const S=GS,[x,y,w,h]=LEAF;p.g.clearRect(x*S,y*S,w*S,h*S)},
  leaf:p=>{p.at(0,-STVIEW.up*STVIEW.k,STVIEW.k,()=>p.at(1130,736,1,()=>stDoor(p,c,204,404,{nosign:1,woodp:1,plainfan:1})));keep(p,LEAF)},

@@ -115,8 +115,8 @@ const stGoods={
 };
 // ---------- street furniture
 const stStone=c=>mix(c.floor,'#e9dcc4',.5);
-// pavement slabs from y0 (at the wall) to y1
-function stPave(p,c,y0,y1,col,o={}){const k=col||mix(c.floor,c.cream,.52);p.f(R(-20,y0,1640,y1-y0+4,0),k,{sh:0,nr:1});const vx=o.vx??800,vy=o.vy??y0-420;let y=y0,h=o.h||26,r=0,d='',T='',U='';while(y<y1){const Y=Math.min(y1,y+h),sw=(o.w||150),f=(Y0,i)=>vx+(i*sw+(r%2)*sw/2-1400)*(Y0-vy)/(y1-vy);for(let i=-3;i<24;i++){const a=f(y,i),b=f(Y,i);if(b<-60||a>1660)continue;d+=`M${f1(a)} ${f1(y)}L${f1(b)} ${f1(Y)}`;const z=(i*13+r*7)%9;if(z===0||z===4){const q=P([f1(a),f1(y)],[f1(f(y,i+1)),f1(y)],[f1(f(Y,i+1)),f1(Y)],[f1(b),f1(Y)]);z?T+=q:U+=q}}d+=`M-20 ${f1(Y)}H1620`;y=Y;h*=1.3;r++}
+// pavement slabs from y0 (at the wall) to y1. o.to lets the same slabs run on further than that
+function stPave(p,c,y0,y1,col,o={}){const end=o.to||y1,k=col||mix(c.floor,c.cream,.52);p.f(R(-20,y0,1640,end-y0+4,0),k,{sh:0,nr:1});const vx=o.vx??800,vy=o.vy??y0-420;let y=y0,h=o.h||26,r=0,d='',T='',U='';while(y<end){const Y=Math.min(end,y+h),sw=(o.w||150),f=(Y0,i)=>vx+(i*sw+(r%2)*sw/2-1400)*(Y0-vy)/(y1-vy);for(let i=-3;i<24;i++){const a=f(y,i),b=f(Y,i);if(b<-60||a>1660)continue;d+=`M${f1(a)} ${f1(y)}L${f1(b)} ${f1(Y)}`;const z=(i*13+r*7)%9;if(z===0||z===4){const q=P([f1(a),f1(y)],[f1(f(y,i+1)),f1(y)],[f1(f(Y,i+1)),f1(Y)],[f1(b),f1(Y)]);z?T+=q:U+=q}}d+=`M-20 ${f1(Y)}H1620`;y=Y;h*=1.3;r++}
   p.f(T||'M0 0Z',mix(k,c.cream,.4),{sh:0,a:.8});p.f(U||'M0 0Z',mix(k,c.wood,.09),{sh:0,a:.9});p.l(d,mix(k,c.wood,.26),2.4,{a:.6})}
 // rounded cobbles; rows grow toward the viewer. D(y) = [left,right] limits
 function stCobble(p,c,y0,y1,o={}){const k=o.col||mix(c.woodL,'#c3a98c',.5),q=mulberry(o.seed||5),lim=o.lim||(()=>[-20,1620]);p.f(o.path||R(-20,y0,1640,y1-y0+20,0),mix(k,c.wood,.2),{sh:0,nr:1});let A=['','',''],y=y0,h=o.h||9,g=o.g||1.13,r=0;while(y<y1){const w=h*2.2,[a,b]=lim(y+h/2);let x=a-(r%2)*w*.5-q()*w*.3;while(x<b){const ww=w*(.8+q()*.45);const l=Math.max(a,x),e=Math.min(b,x+ww-h*.16);if(e-l>h*.5)A[q()<.62?0:q()<.55?1:2]+=R(f1(l),f1(y+h*.07),f1(e-l),f1(h*.84),f1(h*.36));x+=ww}y+=h;h*=g;r++}

@@ -16,7 +16,7 @@ window.Look=(()=>{
  let look=read();
  const J=JSON.stringify,needs=(n,l)=>n==='back'?[l.pal,l.wall.shelf,l.wall.win,l.wall.win?0:l.wall.view,l.wall.pic]:n==='chair'?[l.pal,l.wall.chair]:n==='out'||n.startsWith('win-')?[l.pal,l.tree]:[l.pal];
  // raise ART whenever the drawings change, so that no old picture is kept
- const ART=13,id=(n,l)=>ART+n+J(needs(n,l)),same=(a,b)=>J(a)===J(b);
+ const ART=14,id=(n,l)=>ART+n+J(needs(n,l)),same=(a,b)=>J(a)===J(b);
  // ---- a small shelf in the browser for painted pictures. Works without it too, only slower
  const db=new Promise(ok=>{try{const r=indexedDB.open('cafe-game',1);r.onupgradeneeded=()=>r.result.createObjectStore('pics');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}setTimeout(()=>ok(null),1500)});
  const shelf=async(mode,f)=>{const d=await db;if(!d)return;return new Promise(ok=>{try{const t=d.transaction('pics',mode),r=f(t.objectStore('pics'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ok()}catch(e){ok()}})};

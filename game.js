@@ -10,6 +10,19 @@ const pagesOf=m=>[['#foods','food',EATS,m.foods],['#drinks','drink',DRINKS,m.dri
 // how the picture of an item lies on the sheet: x, y, width, height
 const lay=(k,n,spot)=>{let[x,y,z]=spot.pic;const b=B[picOf(k,n,spot)];if(k==='food'&&!spot.side)return[x+(b[0]-800)*z,y+(b[1]-500)*z,b[2]*z,b[3]*z];if(spot.side)return[x+(b[0]-800)*z,y+(b[1]-600)*z,b[2]*z,b[3]*z];z=z||Math.min(74/b[3],64/b[2]);return[x-b[2]*z/2,y-b[3]*z,b[2]*z,b[3]*z]};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
+// ---- the frame: which part of the 1600 by 900 scene the screen shows. A wide screen loses a little at the top, a narrow one the sides,
+// and an upright one also sees more of the ground (the more- pictures). Outside, inside and at the table each have their own frame, all the same size
+const GROUND=884,frames=a=>{const tall=a<1.25,w=tall?Math.min(1125,1212*a):Math.min(W,H*a),h=w/a,mid=(m,lo=0,hi=W-w)=>Math.min(hi,Math.max(lo,m-w/2)),f=(x,y)=>({x,y,w,h,r:x+w,b:y+h,cx:x+w/2,cy:y+h/2});
+ return{tall,phone:tall&&w<860,out:f(W-w,tall?0:(H-h)*.9),in:f(mid(tall?872:800),tall?0:(H-h)*.85),table:f(tall?800-w/2:mid(800,Math.min(W-w,Math.max(0,1510-w))),tall?-100*(h-H)/312:H-h)}};
+let V=frames(16/9),F=V.out,px=1; // px: how large one unit is on the screen
+const K=()=>cv.width/F.w;
+const between=(a,b,k)=>{const o={};for(const q in a)o[q]=a[q]+(b[q]-a[q])*k;return o},looking=()=>v.walk<1?between(V.out,V.in,v.walk):between(V.in,V.table,v.seat);
+// where things move to when the frame is narrow
+const playAt=()=>V.tall?{x:V.out.h>1050?V.out.cx:796,y:828+232*(V.out.h-H)/312,k:V.phone?1.2:1.1}:{x:796,y:828,k:1};
+const say2=()=>{const f=V.table;if(f.r>=1360){const y=Math.max(108,f.y+14),u=px,low=f.y+(Math.max(10,22*u)+Math.max(40,62*u))/u,left=f.r-(Math.max(10,22*u)+Math.max(48,76*u)+Math.max(40,62*u))/u;
+  // it stays clear of the round buttons in the corner
+  return{x:1010,y,k:Math.min(1,((y+14<low?left:f.r)-1020)/490)}}return{x:f.cx-225,y:f.y+92,k:1}};
+const cardBy=()=>{const x=Math.min(0,V.table.r-Math.max(125,82/px+12)-1290);return[x,x<-150?70:0]},vaseBy=()=>[Math.max(0,V.table.x+16-238),V.phone?40:0];
 const LEAF=[1174.9,450.4,233.1,338.2],DOOR=[LEAF[0]+LEAF[2]/2,LEAF[1]+LEAF[3]/2];
 
 // ---- what is happening now
@@ -29,7 +42,7 @@ const cut=async o=>{await to({fade:1},.25);Object.assign(v,o);await to({fade:0},
 // ---- drawing
 const img=(n,o={})=>{const b=B[n],i=IMG[n];if(!i||o.a===0)return;g.save();if(o.a!=null)g.globalAlpha*=o.a;const px=o.px??b[0]+b[2]/2,py=o.py??b[1]+b[3];g.translate(px+(o.x||0),py+(o.y||0));if(o.rot)g.rotate(o.rot);const s=o.s??1;g.scale(s*(o.sx??1),s*(o.sy??1));g.translate(-px,-py);g.drawImage(i,b[0],b[1],b[2],b[3]);g.restore()};
 // a whole-scene picture, only the part in view (x, y, w, h), so that a close zoom stays exact
-const big=(n,x,y,w,h)=>{const i=IMG[n],k=i.width/W,X=Math.max(0,Math.floor(x*k)),Y=Math.max(0,Math.floor(y*k)),X2=Math.min(i.width,Math.ceil((x+w)*k)),Y2=Math.min(i.height,Math.ceil((y+h)*k));if(X2>X&&Y2>Y)g.drawImage(i,X,Y,X2-X,Y2-Y,X/k,Y/k,(X2-X)/k,(Y2-Y)/k)};
+const big=(n,x,y,w,h)=>{const i=IMG[n],k=i.width/W;if(y+h<=0)return;const X=Math.max(0,Math.floor(x*k)),Y=Math.max(0,Math.floor(y*k)),X2=Math.min(i.width,Math.ceil((x+w)*k)),Y2=Math.min(i.height,Math.ceil((y+h)*k));if(X2>X&&Y2>Y)g.drawImage(i,X,Y,X2-X,Y2-Y,X/k,Y/k,(X2-X)/k,(Y2-Y)/k)};
 const breath=(t,ph=0,k=.008)=>calm.matches?{}:{sy:1+k*Math.sin(t*1.9+ph),sx:1-k*.5*Math.sin(t*1.9+ph)};
 const blink=(t,ph,per=4.3)=>!calm.matches&&(t+ph)%per<.14;
 // ---- the animals. Each is painted in pieces (tail, ears, face, arms), and every piece turns where it is attached.
@@ -114,11 +127,11 @@ const at={};
 const TAP={out:['cat','fox','greet','squirrel'],in:['home','tiger','hog','bunny','mouse','barista']};
 const shadow=(x,y,rx,ry,a)=>{g.save();g.globalAlpha*=a;g.fillStyle='#b98352';g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();g.restore()};
 let hot=null;
-function glowImg(n,t,o={}){const k=(cv.width/W);g.save();g.shadowColor='#fff6cf';g.shadowBlur=(hot===o.id?46:26+(calm.matches?0:12*Math.sin(t*3)))*k;img(n,o);img(n,o);g.restore()}
+function glowImg(n,t,o={}){const k=K();g.save();g.shadowColor='#fff6cf';g.shadowBlur=(hot===o.id?46:26+(calm.matches?0:12*Math.sin(t*3)))*k;img(n,o);img(n,o);g.restore()}
 
 function room(t){
  const e=v.seat;
- img('back',{px:0,py:0});
+ img('back',{px:0,py:0});if(V.tall)img('more-floor',{y:GROUND});
  const near2=stroll('in',t,WAY).y>30;
  PLAY.barista(t);img('counter');onCounter(t);PLAY.mouse(t);PLAY.bunny(t);img('corner');if(!near2)PLAY.tiger(t);if(v.home>0)PLAY.home(t);if(near2)PLAY.tiger(t);PLAY.hog(t);img('hogtable');thoughts(t);
  if(e<1){const o={px:850,py:872,s:1+1.6*e,y:330*e,a:1-cl((e-.35)/.45)};
@@ -127,7 +140,8 @@ function room(t){
 }
 function inside(t){
  g.save();const z=1+.3*v.seat;g.translate(800,430);g.scale(z,z);g.translate(-lerp(800,822,v.seat),-lerp(430,418,v.seat));
- room(t);if(view.light)view.light.draw(g,calm.matches?6:t,view.lightEnv);g.restore();
+ room(t);if(view.light){const lit=()=>view.light.draw(g,calm.matches?6:t,view.lightEnv);lit();if(V.tall){ // below the picture the light goes on as its own reflection
+  g.beginPath();g.rect(0,H,W,H);g.clip();g.translate(0,2*H);g.scale(1,-1);lit()}}g.restore();
  if(v.seat<=0)return;
  // the bear, up close
  if(v.bear>0){const hop=step?Math.abs(Math.sin(step))*13*v.bs:0,tilt=step?Math.sin(step)*.035:0,n=act(t,13,10,.6),l=act(t,13,5,1.9),wv=pose==='wave',pad=pose==='pad';
@@ -139,18 +153,23 @@ function inside(t){
    fx:writing?5:pad?16*hold(l,.2):0,fy:writing?9:pad?5*hold(l,.2):0,arm:wv?1:0,wag:sway(t,8)*.17,front:pad?['pad'+(writing&&!calm.matches?Math.floor(t*7)%3:0)]:pose==='serve'?['serve']:0});
   if(pose==='serve'&&v.fly===0)onTray(o)}
  const up=(1-ease.out(v.seat))*420;
- g.save();g.translate(0,up);img('bigtable');img('bottle');
- if(v.card>0){const o={a:v.card,y:(1-v.card)*-30};if(st==='ask')glowImg('menucard',t,{...o,id:'card'});else img('menucard',o)}
+ g.save();g.translate(0,up);img('bigtable');if(V.tall)img('more-cloth',{y:GROUND});const vase=vaseBy(),card=cardBy();img('bottle',{x:vase[0],y:vase[1]});
+ if(v.card>0){const o={a:v.card,x:card[0],y:card[1]+(1-v.card)*-30};if(st==='ask')glowImg('menucard',t,{...o,id:'card'});else img('menucard',o)}
  g.restore();
  const E=spots();for(const n of[...served].sort((a,b)=>(a===near)-(b===near)||E[a][1]-E[b][1])){if(v.table||down.includes(n)){serving(n,E[n],t);continue}if(!v.fly||!tray.includes(n))continue;const f=v.fly,a=trayAt(n),b=E[n],q=ease.io(f),s=lerp(a[2],b[2],q);
   img('food-'+n,{px:800,py:600,x:lerp(a[0],b[0],q)-800,y:lerp(a[1],b[1],q)-600-70*Math.sin(Math.PI*f),s})}
- if(v.note>0){const o={a:cl(v.note*1.5),y:-52-90*(1-v.note),x:noteDx(),s:hot==='note'&&st==='served'?1.05:1};if(st==='served')glowImg('note',t,{...o,id:'note'});else img('note',o)}
+ if(v.note>0){const[x,y,k]=noteBy(),o={a:cl(v.note*1.5)*(y>0?1-v.zoom:1),y:y-90*(1-v.note),x,s:k*(hot==='note'&&st==='served'?1.05:1)};if(st==='served')glowImg('note',t,{...o,id:'note'});else img('note',o)}
 }
 let writing=false;
-const isDrink=n=>!!GLASS[n],few=()=>served.length<2||served.length===2&&isDrink(served[0])!==isDrink(served[1]),noteDx=()=>few()?served.some(n=>!isDrink(n))?70:20:285;
+const isDrink=n=>!!GLASS[n],few=()=>served.length<2||served.length===2&&isDrink(served[0])!==isDrink(served[1]);
+// the note leans beside the order: x, y, size. Where there is no room beside it, it lies in front
+const noteBy=()=>{const f=V.table,x=few()?served.some(n=>!isDrink(n))?70:20:285;if(V.tall&&f.h>1180&&f.r<(few()?1225:1510))return few()?[f.cx-1060,152,1]:[f.cx-1060,served.length>8?205:166,.82];return[Math.min(x,f.r-14-1192),-52,1]};
 // where everything stands on the table: x, y, size. A small order stands large in front. A big one gets smaller and fills rows: the drinks at the back, the dishes before them
-const spots=()=>{const o={},D=served.filter(isDrink),F=served.filter(n=>!isDrink(n)),N=served.length;if(few()){for(const n of served)o[n]=N===2?isDrink(n)?[588,776,1]:[836,796,1]:isDrink(n)?[760,790,1]:[770,796,1];return o}
- const row=(L,y,s,dx=0)=>{const w=L.map(n=>isDrink(n)?150:n==='jelly'?200:300),sum=w.reduce((a,b)=>a+b,0),k=Math.min(s,850/sum);let x=770+dx-sum*k/2;L.forEach((n,i)=>{o[n]=[x+w[i]*k/2,y,Math.min(s,k*1.04)];x+=w[i]*k})};
+const spots=()=>{const o={},f=V.table,room=Math.min(850,f.w-40),mid=V.phone?f.cx:f.r<1400&&f.h<=1180?690:f.r<1400?f.cx:770,by=V.phone?42:0,D=served.filter(isDrink),F=served.filter(n=>!isDrink(n)),N=served.length;if(few()){for(const n of served)o[n]=N===2?isDrink(n)?[588+by,776,1]:[836+by,796,1]:isDrink(n)?[760+by,790,1]:[770+by*.7,796,1];return o}
+ const row=(L,y,s,dx=0)=>{const w=L.map(n=>isDrink(n)?150:n==='jelly'?200:300),sum=w.reduce((a,b)=>a+b,0),k=Math.min(s,room/sum);let x=mid+dx-sum*k/2;L.forEach((n,i)=>{o[n]=[x+w[i]*k/2,y,Math.min(s,k*1.04)];x+=w[i]*k})};
+ if(V.tall&&f.h>1180&&(V.phone||N>6)){ // more and shorter rows on an upright screen
+  const per=F.length>8?4:F.length>4?3:2,L=V.phone&&D.length>4&&F.length<5?[D.slice(0,3),D.slice(3)]:D.length?[D]:[];for(let i=0;i<F.length;i+=per)L.push(F.slice(i,i+per));
+  const top=L.length>2?684:736,step=Math.min(104,((L.length>3?900:858)-top)/Math.max(1,L.length-1));L.forEach((l,i)=>row(l,top+i*step,.74));return o}
  if(N<4)row([...D,...F],792,.8);else if(!F.length)row(D,784,.7);else if(F.length<5){if(D.length)row(D,716,.6);row(F,798,.72)}else if(F.length>8){
   // a feast: the drinks stand in the gaps between the dishes in front of them
   const m=F.length>>1;row(F.slice(0,m),750,.46,-52);row(F.slice(m),802,.6,30);const X=F.slice(0,m).map(n=>o[n][0]),gaps=X.slice(1).map((x,i)=>(x+X[i])/2);gaps.push(X[m-1]+72);D.forEach((n,i)=>o[n]=[gaps[i+(gaps.length-D.length>>1)],686,.56])}
@@ -210,7 +229,7 @@ function drinkful(n,tip,t,part){const d=GLASS[n],z=d.z*2,e='eat-'+n,q=part!=null
   if(q<.03){img(e+'Front');head()}else{head();img(e+'Front')}}
  g.restore()}
 // the served food or drink: the small picture, and the close one as soon as the view comes near or something is missing
-function serving(n,b,t){const a=had(n)?1:near===n?cl(v.zoom*5):0,o={px:800,py:600,x:b[0]-800,y:b[1]-600,s:b[2]*(hot===n&&st==='served'?1.03:1)},shine=st==='served'&&left(n),lit=(name,o)=>{if(shine){g.shadowColor='#fff6cf';g.shadowBlur=(hot===n?46:26+(calm.matches?0:12*Math.sin(t*3)))*cv.width/W}img(name,o);g.shadowColor='transparent';g.shadowBlur=0};
+function serving(n,b,t){const a=had(n)?1:near===n?cl(v.zoom*5):0,o={px:800,py:600,x:b[0]-800,y:b[1]-600,s:b[2]*(hot===n&&st==='served'?1.03:1)},shine=st==='served'&&left(n),lit=(name,o)=>{if(shine){g.shadowColor='#fff6cf';g.shadowBlur=(hot===n?46:26+(calm.matches?0:12*Math.sin(t*3)))*K()}img(name,o);g.shadowColor='transparent';g.shadowBlur=0};
  if(a<1){g.save();lit('food-'+n,o);g.restore()}if(!a)return;
  g.save();g.globalAlpha*=a;g.translate(b[0],b[1]);g.scale(o.s/2,o.s/2);g.translate(-800,-800);if(shine)lit('eat-'+n+(!isDrink(n)?'Dish':GLASS[n].flat?'Cup':'Front'));
  if(isDrink(n))drinkful(n,near===n?v.zoom:0,t);else plateful(n);
@@ -218,17 +237,18 @@ function serving(n,b,t){const a=had(n)?1:near===n?cl(v.zoom*5):0,o={px:800,py:60
  g.restore()}
 // where the view goes: how close, and which point of the scene is in the middle
 const boxOf=n=>{const[X,Y,s]=spots()[n],b=B['food-'+n];return[X+(b[0]-800)*s,Y+(b[1]-600)*s,b[2]*s,b[3]*s]};
-const lens=n=>{const b=boxOf(n),z=Math.min(2.7/spots()[n][2],620/b[3],900/b[2]);return[z,cl(b[0]+b[2]/2,800/z,W-800/z),cl(b[1]+b[3]/2,450/z,H-450/z)]};
-function closer(draw){if(!(v.zoom>0&&near))return draw();const[z,x,y]=lens(near),s=Math.pow(z,v.zoom),X=(x*z-800)/(z-1),Y=(y*z-450)/(z-1);g.save();g.translate(X,Y);g.scale(s,s);g.translate(-X,-Y);draw();g.restore()}
-const hint=(n,x,y)=>{const e=$('#eatTag');e.textContent=!isDrink(n)?'Take a bite':'Take a sip';e.style.left=x/16+'%';e.style.top=y/9+'%';e.hidden=false};
+const lens=n=>{const f=V.table,b=boxOf(n),z=Math.min(2.7/spots()[n][2],.69*Math.min(H,f.h)/b[3],Math.min(900,.88*f.w)/b[2]),x=f.w/2/z,y=f.h/2/z;return[z,cl(b[0]+b[2]/2,f.x+x,f.r-x),cl(b[1]+b[3]/2,f.y+y,f.b-y)]};
+function closer(draw){if(!(v.zoom>0&&near))return draw();const[z,x,y]=lens(near),s=Math.pow(z,v.zoom),X=(x*z-V.table.cx)/(z-1),Y=(y*z-V.table.cy)/(z-1);g.save();g.translate(X,Y);g.scale(s,s);g.translate(-X,-Y);draw();g.restore()}
+const hint=(n,x,y)=>{const e=$('#eatTag');e.textContent=!isDrink(n)?'Take a bite':'Take a sip';spot2(e,x,y,V.table);e.hidden=false};
 // a button over everything that is left, the ones in front on top
 const eatSpots=()=>{const E=spots();$('#plates').replaceChildren(...served.filter(left).sort((a,b)=>E[a][1]-E[b][1]).map(n=>{const b=document.createElement('button'),[x,y,w,h]=boxOf(n);b.className='spot';b.id='eat-'+n;b.setAttribute('aria-label',(isDrink(n)?'Drink the ':'Eat the ')+NAME[n].toLowerCase());b.onclick=()=>comeClose(n);
-  for(const[e,q]of[['mouseenter',n],['focus',n],['mouseleave',null],['blur',null]])b.addEventListener(e,()=>hot=q);setPlace(b,[x,y,w,Math.min(h,802-y)]);b.classList.toggle('slim',served.length>8&&!isDrink(n));return b}));
+  for(const[e,q]of[['mouseenter',n],['focus',n],['mouseleave',null],['blur',null]])b.addEventListener(e,()=>hot=q);setPlace(b,[x,y,w,Math.min(h,(V.tall?V.table.b-110:802)-y)]);b.classList.toggle('slim',served.length>8&&!isDrink(n));return b}));
  const n=[...served].reverse().find(left);if(n&&!learned.food&&!learned.drink){const b=boxOf(n);hint(n,b[0]+b[2]/2,b[1]-12)}};
+const biteBox=n=>{const[z,x,y]=lens(n),b=boxOf(n);return[V.table.cx+(b[0]-x)*z,V.table.cy+(b[1]-y)*z,b[2]*z,b[3]*z]};
 const stopZoom=()=>{run=run.filter(a=>!('zoom'in a.o))};
 async function comeClose(n){if(st!=='served'||!left(n))return;near=n;crumbs=[];set('eat');Sound.pop();stopZoom();
- const drink=isDrink(n),[z,x,y]=lens(n),b=boxOf(n),q=[800+(b[0]-x)*z,450+(b[1]-y)*z,b[2]*z,b[3]*z];place('#bite',q);
- $('#bite').setAttribute('aria-label',(drink?'Take a sip of the ':'Take a bite of the ')+NAME[n].toLowerCase());if(!learned[drink?'drink':'food'])hint(n,800,Math.max(80,q[1]-14));$('#bite').focus({preventScroll:true,focusVisible:keys});
+ const drink=isDrink(n),q=biteBox(n);place('#bite',q);
+ $('#bite').setAttribute('aria-label',(drink?'Take a sip of the ':'Take a bite of the ')+NAME[n].toLowerCase());if(!learned[drink?'drink':'food'])hint(n,V.table.cx,Math.max(V.table.y+(V.phone?150:80),q[1]-14));$('#bite').focus({preventScroll:true,focusVisible:keys});
  say(NAME[n]+', up close. '+(drink?'Every click is a sip.':'Every click is a bite.')+' Click around it or press Escape to go back.');
  if(calm.matches)await cut({zoom:1});else await to({zoom:1},.6)}
 async function putDown(words){if(st!=='eat'&&!words)return;const n=near;set('busy');stopZoom();if(!words)Sound.pop();if(calm.matches)await cut({zoom:0});else await to({zoom:0},.55);
@@ -256,30 +276,33 @@ function leaf(){const[x,y,w,h]=LEAF,i=IMG.leaf,b=B.leaf,a=v.door*1.36+cl(v.walk*
  const[X,f]=at(w),T=ey+(y-ey)*f,q=g.createLinearGradient(x,0,X,0);q.addColorStop(0,`rgba(74,40,30,${.05*sa})`);q.addColorStop(1,`rgba(74,40,30,${.26*sa})`);g.fillStyle=q;g.beginPath();g.moveTo(x,y);g.lineTo(X,T);g.lineTo(X,T+h*f);g.lineTo(x,y+h);g.fill()}
 function outside(t){const w=v.walk,z=Math.pow(26,w),k=ease.out(cl(w*1.25)),
   // the view never leaves the edge of the painted street
-  px=Math.max(lerp(DOOR[0],800,k),W-(W-DOOR[0])*z),py=Math.max(lerp(DOOR[1],450,k),H-(H-DOOR[1])*z);
+  px=Math.max(lerp(DOOR[0],800,k),W-(W-DOOR[0])*z),low=V.tall?V.out.b:H,py=Math.max(lerp(DOOR[1],450,k),low-(low-DOOR[1])*z);
  if(v.door>0){ // the room beyond the door, deeper than the door, so it grows more slowly
   g.save();g.beginPath();const[x,y,lw,lh]=LEAF;g.rect(px+(x-DOOR[0])*z-1,py+(y-DOOR[1])*z-1,lw*z+2,lh*z+2);g.clip();
-  const fx=lerp(880,800,w),fy=lerp(530,450,w),x0=Math.max(0,px+(x-DOOR[0])*z),x1=Math.min(W,px+(x+lw-DOOR[0])*z),y0=Math.max(0,py+(y-DOOR[1])*z),y1=Math.min(H,py+(y+lh-DOOR[1])*z);
+  const fx=lerp(880,800,w),fy=lerp(530,450,w),x0=Math.max(F.x,px+(x-DOOR[0])*z),x1=Math.min(F.r,px+(x+lw-DOOR[0])*z),y0=Math.max(F.y,py+(y-DOOR[1])*z),y1=Math.min(F.b,py+(y+lh-DOOR[1])*z);
   // always large enough to fill the doorway
-  const s=Math.max(Math.pow(.47,1-w),(px-x0)/fx,(x1-px)/(W-fx),(py-y0)/fy,(y1-py)/(H-fy));g.translate(px,py);g.scale(s,s);g.translate(-fx,-fy);inside(t);g.restore()}
+  const s=Math.max(Math.pow(.47,1-w),(px-x0)/fx,(x1-px)/(W-fx),(py-y0)/fy,(y1-py)/(low-fy));g.translate(px,py);g.scale(s,s);g.translate(-fx,-fy);inside(t);g.restore()}
  if(w>=1)return;
  g.save();g.translate(px,py);g.scale(z,z);g.translate(-DOOR[0],-DOOR[1]);
- big('out',DOOR[0]-px/z,DOOR[1]-py/z,W/z,H/z);PLAY.window(t);leaf();PLAY.squirrel(t);PLAY.greet(t);
+ {const x=DOOR[0]+(F.x-px)/z,y=DOOR[1]+(F.y-py)/z,w=F.w/z,h=F.h/z;big('out',x,y,w,h);if(V.tall){g.save();g.translate(0,GROUND);big('more-street',x,y-GROUND,w,h);g.restore()}}PLAY.window(t);leaf();PLAY.squirrel(t);PLAY.greet(t);
  if(w<.25){g.save();g.globalAlpha=1-w*4;PLAY.fox(t);PLAY.cat(t);g.restore()}
  const sign=st==='out'?1:calm.matches?0:1-cl((T-signOff)/.25);if(sign>0){g.save();g.globalAlpha=sign;glowPlay(t);g.restore()}
  g.save();g.globalAlpha=1-cl(w*4);g.transform(8/7,0,0,8/7,0,-38*8/7);if(w<.25&&view.petals)view.petals.draw(g,calm.matches?9:t,view.petalEnv);g.restore();
  g.restore()}
-function glowPlay(t){const k=hot==='play'||hot==='door'?1.05:1+(calm.matches?0:.012*Math.sin(t*2.6));if(!Buttons.draw(g,Buttons.now.id,k))img('play',{px:796,py:828,s:k})}
+function glowPlay(t){const k=hot==='play'||hot==='door'?1.05:1+(calm.matches?0:.012*Math.sin(t*2.6));const p=playAt();g.save();g.translate(p.x,p.y);g.scale(p.k,p.k);g.translate(-796,-828);if(!Buttons.draw(g,Buttons.now.id,k))img('play',{px:796,py:828,s:k});g.restore()}
 
-function draw(t){g.setTransform(cv.width/W,0,0,cv.height/H,0,0);g.globalAlpha=1;g.fillStyle='#f1cf97';g.fillRect(0,0,W,H);g.imageSmoothingQuality='medium';
+function draw(t){F=looking();const k=K(),all=()=>g.fillRect(F.x,F.y,F.w,F.h);g.setTransform(k,0,0,k,-F.x*k,-F.y*k);g.globalAlpha=1;g.fillStyle='#f1cf97';all();g.imageSmoothingQuality='medium';
  if(v.walk<1)outside(t);else closer(()=>inside(t));
- if(v.bubble>0)img('bubble',{px:1040,py:290,s:lerp(.7,1,v.bubble),a:cl(v.bubble*2)});
- if(v.big>0){g.fillStyle=`rgba(75,42,30,${.55*v.big})`;g.fillRect(0,0,W,H);img('bignote',{px:800,py:450,s:lerp(.4,1,ease.back(v.big)),a:cl(v.big*2)})}
- if(v.fade>0){g.fillStyle=`rgba(252,237,207,${v.fade})`;g.fillRect(0,0,W,H)}}
+ if(v.bubble>0){const b=say2();g.save();g.translate(b.x,b.y);g.scale(b.k,b.k);g.translate(-1010,-108);img('bubble',{px:1040,py:290,s:lerp(.7,1,v.bubble),a:cl(v.bubble*2)});g.restore()}
+ if(v.big>0){g.fillStyle=`rgba(75,42,30,${.55*v.big})`;all();img('bignote',{px:800,py:450,x:F.cx-800,y:F.cy-450,s:lerp(.4,1,ease.back(v.big))*Math.min(1,(F.w-36)/750),a:cl(v.big*2)})}
+ if(v.fade>0){g.fillStyle=`rgba(252,237,207,${v.fade})`;all()}}
 
 // ---- the visit
 const say=s=>$('#live').textContent=s;
-const setPlace=(e,b)=>Object.assign(e.style,{left:b[0]/16+'%',top:b[1]/9+'%',width:b[2]/16+'%',height:b[3]/9+'%'}),place=(id,b)=>setPlace($(id),b);
+// buttons and words lie over the picture, each at its place in the frame of its scene
+const spot2=(e,x,y,f)=>Object.assign(e.style,{left:(x-f.x)/f.w*100+'%',top:(y-f.y)/f.h*100+'%'}),setPlace=(e,b,f=V.table)=>{spot2(e,b[0],b[1],f);e.style.width=b[2]/f.w*100+'%';e.style.height=b[3]/f.h*100+'%'},place=(id,b,f)=>setPlace($(id),b,f);
+const arrange=()=>{const b=say2(),[cx,cy]=cardBy(),c=B.menucard;placePlay();place('#door',LEAF,V.out);place('#chair',B.chair,V.in);spot2($('#chairTag'),1018,598,V.in);place('#card',[c[0]+cx,c[1]+cy,c[2],c[3]]);spot2($('#cardTag'),1290+cx,594+cy,V.table);
+ place('#say',[b.x+46*b.k,b.y+14*b.k,424*b.k,144*b.k]);$('#say').style.setProperty('--k',b.k);if(st==='served'||st==='big'){placeNote();if(st==='served')eatSpots()}if(st==='eat')place('#bite',biteBox(near))};
 const show=(...ids)=>{for(const i of['#door','#play','#chair','#chairTag','#card','#cardTag','#say','#note','#after','#menu','#big','#plates','#eatTag','#away','#bite'])$(i).hidden=!ids.includes(i);hot=null};
 const focus=id=>{if(keys)$(id).focus({preventScroll:true})};
 function set(s){st=s;$('#home').hidden=s==='out'||s==='gone';
@@ -291,7 +314,7 @@ function set(s){st=s;$('#home').hidden=s==='out'||s==='gone';
  else if(s==='eat')show('#away','#bite');
  else if(s==='big'){show('#big');$('#big').focus({preventScroll:true,focusVisible:false})}
  else show()}
-const placeNote=()=>{const b=B.note;place('#note',[b[0]+noteDx(),b[1]-52,b[2],b[3]])};
+const placeNote=()=>{const b=B.note,[x,y,k]=noteBy(),cx=b[0]+b[2]/2+x,low=b[1]+b[3]+y;place('#note',[cx-b[2]*k/2,low-b[3]*k,b[2]*k,b[3]*k])};
 
 // "Oh hello, come in!": the bear by the door waves, the bell rings and the door gives a little, then swings wide. A moment to look into the warm room, and in we go
 async function goIn(){if(st!=='out')return;set('busy');signOff=T;since.in=T+3.5;Sound.start();
@@ -325,10 +348,11 @@ async function smallNote(){if(st!=='big')return;await to({big:0},.2);set('served
 // ---- the menu
 const paintMenu=()=>{for(const b of document.querySelectorAll('.item'))b.setAttribute('aria-pressed',pick.includes(b.dataset.n));const n=pick.length;$('#order').disabled=!n;$('#order').textContent=n>1?`Order all ${n}`:'Order'};
 function buildMenu(){for(const f of["600 20px Lora","20px 'Patrick Hand'"])document.fonts?.load(f);const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},pic=(n,c)=>{const m=el('img',c);m.src=IMG[n].src;m.alt='';return m},u=n=>`calc(var(--u)*${f(n)})`,f=n=>Math.round(n*10)/10,at=(e,[x,y,w,h])=>Object.assign(e.style,{left:u(x),top:u(y),width:u(w),height:u(h)});
- const m=sheet,box2=$('#menu');box2.classList.toggle('mid',!!m.mid);for(const[q,x]of[['--menu-font',m.font],['--menu-ink',m.ink],['--menu-soft',m.soft],['--name',m.size[0]],['--line',m.size[1]]])box2.style.setProperty(q,x);
+ const m=sheet,box2=$('#sheet');$('#menu').dataset.sheet=m.id;box2.classList.toggle('mid',!!m.mid);for(const[q,x]of[['--menu-font',m.font],['--menu-ink',m.ink],['--menu-soft',m.soft],['--name',m.size[0]],['--line',m.size[1]]])box2.style.setProperty(q,x);
  for(const[box,k,L,spot]of pagesOf(m))$(box).replaceChildren(...L.map(([n,t,note,cost],i)=>{const{box:q,words:[x,w,y1,y2]}=spot[i],b=el('button','item '+k),d=pic(picOf(k,n,spot[i]),'dish'),name=el('b','',t),line=el('small'),[X,Y,W2,H2]=lay(k,n,spot[i]);
    b.dataset.k=k;b.dataset.n=n;b.id='pick-'+n;at(b,q);at(d,[X-q[0],Y-q[1],W2,H2]);at(name,[x-q[0],y1-q[1],w,0]);at(line,[x-q[0],y2-q[1],w,0]);line.append(el('span','',note),el('i'),el('span','','$'+cost));
    b.append(pic('swash','swash'),d,name,line,pic('tick','tick'));b.onclick=()=>{pick=pick.includes(n)?pick.filter(q=>q!==n):[...pick,n];Sound.pop();paintMenu()};return b}));
+ const h=el('h3','head','Drinks');$('#drinks').prepend(h);
  $('#words').replaceChildren(...m.words.map(([t,x,y,size,al,col,extra])=>{const e=el('span',al+(extra?' extra':''),t);Object.assign(e.style,{left:u(x),top:u(y),color:col});e.style.setProperty('--s',size);return e}));
  const b=B[m.card],i=$('#cardImg');i.src=IMG[m.card].src;at(i,b)}
 
@@ -341,7 +365,7 @@ addEventListener('keydown',e=>{keys=true;if($('#settings').open)return;if(e.key=
 $('#sound').onclick=()=>{const on=!Sound.on;Sound.start();Sound.set(on);$('#sound').setAttribute('aria-pressed',on);$('#waves').style.display=on?'':'none';$('#mute').style.display=on?'none':''};
 
 // a tap on an animal, or on the bear at the table. Buttons lie on top of the canvas, so they always win
-const under=e=>{const q=cv.getBoundingClientRect(),x=(e.clientX-q.left)/q.width*W,y=(e.clientY-q.top)/q.height*H,L=st==='ask'||st==='served'?['big']:TAP[st]||[];return L.find(n=>['body','head'].some(q=>{const b=B[n+'-'+q],[X,Y]=at[n]||[0,0];return b&&x-X>b[0]&&x-X<b[0]+b[2]&&y-Y>b[1]&&y-Y<b[1]+b[3]}))};
+const under=e=>{const q=cv.getBoundingClientRect(),x=F.x+(e.clientX-q.left)/q.width*F.w,y=F.y+(e.clientY-q.top)/q.height*F.h,L=st==='ask'||st==='served'?['big']:TAP[st]||[];return L.find(n=>['body','head'].some(q=>{const b=B[n+'-'+q],[X,Y]=at[n]||[0,0];return b&&x-X>b[0]&&x-X<b[0]+b[2]&&y-Y>b[1]&&y-Y<b[1]+b[3]}))};
 cv.addEventListener('pointermove',e=>cv.style.cursor=under(e)?'pointer':'');
 cv.addEventListener('pointerdown',e=>{const n=under(e);if(n&&!hello(n)){poked[n]=T;Sound.start();Sound.pop()}});
 
@@ -362,12 +386,12 @@ function paintSheet(m){g.fillStyle='rgba(75,42,30,.6)';g.fillRect(0,0,W,H);img(m
  for(const q of m.words)word(...q);for(const[,k,L,spot]of pagesOf(m))L.forEach(([n,q,note,cost],i)=>{const[x,w,y1,y2]=spot[i].words,[a,b]=m.size;g.drawImage(IMG[picOf(k,n,spot[i])],...lay(k,n,spot[i]));
   if(m.mid){word(q,x+w/2,y1,a,'center',m.ink);word(note+'  $'+cost,x+w/2,y2,b,'center',m.soft)}else{word(q,x,y1,a,'left',m.ink);word(note,x,y2,b,'left',m.soft);word('$'+cost,x+w,y2,b*1.12,'right',m.ink)}});g.textBaseline='alphabetic'}
 // paints one scene into a small canvas, without disturbing the visit
-function preview(c,s){const old=[v,st,pose,served,g,cv,hot,step,eaten,near,tray,down],was={...since},there={...at};since.in=since.out=0;v={...start(),...s.v};st='still';pose=s.pose||'rest';served=s.food?usual():[];tray=served.slice(0,TRAY);down=[];cv=c;g=c.getContext('2d');hot=null;step=0;eaten={};near=null;
+function preview(c,s){const old=[v,st,pose,served,g,cv,hot,step,eaten,near,tray,down,V,F],was={...since},there={...at};since.in=since.out=0;v={...start(),...s.v};st='still';pose=s.pose||'rest';served=s.food?usual():[];tray=served.slice(0,TRAY);down=[];cv=c;g=c.getContext('2d');hot=null;step=0;eaten={};near=null;V=frames(16/9);
  try{draw(6);const word=(x,X,Y,size,col='#4b2a1e',al='left')=>{g.font=`700 ${size}px 'Baloo 2',ui-rounded,system-ui,sans-serif`;g.textAlign=al;g.fillStyle=col;g.fillText(x,X,Y)};
   if(s.st==='out'&&!s.bare&&!Buttons.draw(g,Buttons.now.id))img('play');
   if(s.say&&s.st!=='menu')word(s.say,1268,206,34,'#4b2a1e','center');
   if(s.st==='menu')paintSheet(sheet);
- }finally{[v,st,pose,served,g,cv,hot,step,eaten,near,tray,down]=old;Object.assign(since,was);Object.assign(at,there)}}
+ }finally{[v,st,pose,served,g,cv,hot,step,eaten,near,tray,down,V,F]=old;Object.assign(since,was);Object.assign(at,there)}}
 function previews(){SCENES.forEach((s,i)=>preview($('#scenes').children[i].firstChild,s))}
 $('#scenes').append(...SCENES.map((s,i)=>{const b=document.createElement('button'),c=document.createElement('canvas'),t=document.createElement('span');c.width=720;c.height=405;t.textContent=s.name;b.append(c,t);b.onclick=()=>visitScene(i);return b}));
 async function visitScene(i){if(!await repaint())return;const s=SCENES[i];$('#settings').close();visit++;run=[];step=0;writing=false;fresh();since.in=since.out=T;Sound.start();
@@ -396,7 +420,7 @@ $('#menus').append(...Menus.list.map(m=>{const b=document.createElement('button'
 $('#tryMenu').onclick=()=>visitScene(4);
 // the button styles: each card shows Play on the street, and two of the other buttons under it
 for(const[e,d]of[['pointerdown',true],['pointerup',false],['pointerleave',false],['pointercancel',false]])$('#play').addEventListener(e,()=>Buttons.down=d);
-const placePlay=()=>{place('#play',Buttons.now.box);$('#play').style.borderRadius=Buttons.now.id==='round'?'50%':''};
+const placePlay=()=>{const p=playAt(),b=Buttons.now.box;place('#play',[p.x+(b[0]-796)*p.k,p.y+(b[1]-828)*p.k,b[2]*p.k,b[3]*p.k],V.out);$('#play').style.borderRadius=Buttons.now.id==='round'?'50%':''};
 const useButtons=id=>{Buttons.use(id);placePlay();for(const b of $('#buttons').children)b.setAttribute('aria-pressed',b.dataset.id===id)};
 $('#buttons').append(...Buttons.list.map(s=>{const b=document.createElement('button'),c=document.createElement('canvas'),d=document.createElement('span'),n=document.createElement('b'),t=document.createElement('small');c.width=900;c.height=360;b.dataset.id=s.id;d.dataset.buttons=s.id;d.className='sample';d.ariaHidden='true';for(const w of['Order','Order again']){const e=document.createElement('span');e.className='pill';e.textContent=w;d.append(e)}n.textContent=s.name;t.textContent=s.about;b.append(c,d,n,t);b.onclick=()=>{useButtons(s.id);Sound.start();Sound.pop()};return b}));
 const paintButtons=()=>{const all=document.createElement('canvas');all.width=2400;all.height=1350;preview(all,{st:'out',bare:1,v:{}});for(const b of $('#buttons').children){const q=b.firstChild.getContext('2d');q.setTransform(1,0,0,1,0,0);q.drawImage(all,744,982,900,360,0,0,900,360);q.setTransform(1.5,0,0,1.5,-744,-982);if(!Buttons.draw(q,b.dataset.id)){const[x,y,w,h]=B.play;q.drawImage(IMG.play,x,y,w,h)}}useButtons(Buttons.now.id)};
@@ -444,13 +468,16 @@ $('#shutSettings').onclick=closeSettings;$('#settings').addEventListener('cancel
 addEventListener('message',e=>{if(e.source!==$('#assets').contentWindow||!e.data||!e.data.cafeLook)return;Look.set(e.data.cafeLook);if(before&&Look.sig()!==before.sig){const now=performance.now();if(now-picked>1200)Look.remember(before.copy);picked=now;before={sig:Look.sig(),copy:Look.copy()}}backs();told=true;$('#noAssets').hidden=true;if(e.data.answer===asked)heard()});
 
 // ---- size, clock, start
-const size=()=>{const r=cv.getBoundingClientRect(),w=Math.round(Math.min(1920,Math.max(640,r.width*Math.min(2,devicePixelRatio||1))));if(cv.width!==w){cv.width=w;cv.height=Math.round(w*9/16)}};
+// the stage fills the screen. Only a very long or very narrow one keeps plain edges
+const size=()=>{const e=$('#stage'),sw=document.documentElement.clientWidth,sh=innerHeight,a=cl(sw/sh,.44,2.17),w=Math.min(sw,sh*a),h=w/a;V=frames(a);F=looking();const u=px=w/V.out.w,m=e.classList.toggle('upright',V.tall&&a<1.15);
+ e.style.width=w+'px';e.style.height=h+'px';e.style.setProperty('--u',u+'px');$('#sheet').style.setProperty('--u',(m?u:Math.min(w/W,h/H))+'px');
+ const k=Math.min(1.5,Math.sqrt(2.1e6/V.out.w/V.out.h),Math.max(.4,u*Math.min(2,devicePixelRatio||1))),x=Math.round(V.out.w*k),y=Math.round(V.out.h*k);if(cv.width!==x||cv.height!==y){cv.width=x;cv.height=y}
+ if(drawn){arrange();if(!$('#settings').open)draw(T)}};
 addEventListener('resize',size);
 let T=0,prev=0,manual=false;const frame=n=>{const dt=Math.min(.05,(n-prev)/1000||0);prev=n;T+=dt;tick(dt);if(!$('#settings').open)draw(T);requestAnimationFrame(frame)};
-const settle=()=>{document.body.style.background=view.wall;buildMenu();place('#chair',B.chair);place('#card',B.menucard)};
+const settle=()=>{document.body.style.background=view.wall;buildMenu();arrange()};
 async function load(){view=await Look.paint(IMG,(d,n)=>$('#load b').style.width=100*d/n+'%');
- size();settle();drawn=Look.sig();placePlay();place('#door',LEAF);
- const tag=(id,x,y)=>Object.assign($(id).style,{left:x/16+'%',top:y/9+'%'});tag('#chairTag',1018,598);tag('#cardTag',1290,594);
+ size();settle();drawn=Look.sig();
  // paint the room once so that the first step inside is smooth
  v.walk=1;v.seat=.5;v.bear=1;draw(0);v=start();
  const back=window.claude?.hot?.data;if(back&&back.st&&back.st!=='out'){Object.assign(v,{door:1,walk:1});if(back.st!=='in'){Object.assign(v,{seat:1,slide:1,home:0,bear:1});if(back.st==='served'&&Array.isArray(back.served)){served=back.served;eaten=back.eaten||eaten;Object.assign(v,{table:1,note:1});pose='happy'}else{if(back.st==='served')back.st='ask';pick=Array.isArray(back.pick)?back.pick:[];Object.assign(v,{card:1,bubble:1});pose='pad';$('#say').textContent='What would you like?'}}set(back.st)}else set('out');

@@ -18,7 +18,7 @@ function wallFloor(p,c,x,y,w,hz,h,o={}){
   p.f(R(x,hz-16,w,20,3),mix(o.panel?c.panel:c.wood,c.dark,.3),{sh:4,nl:1})}
 const bricks=(x,y,w,h)=>{const q=mulberry(5);let d='';for(let i=0;i<46;i++){const r=(q()*h/30|0),c=(q()*w/66|0);d+=R(x+c*66+(r%2)*33,y+r*30,54,21,6)}return d};
 const stripes=(x,y,w,h,s)=>{let d='';for(let i=x;i<x+w;i+=s*2)d+=R(i,y,s,h,0);return d};
-const tiles=(x,y,w,h)=>{let d='',v=w/2+x;const rows=[];for(let yy=0,g=34;yy<h;yy+=g,g*=1.26)rows.push([yy,Math.min(h,yy+g)]);rows.forEach(([a,b],j)=>{const k=t=>1+t/h*.75;for(let i=-16;i<16;i++)if((i+j)%2===0){const s=78;d+=P([v+i*s*k(a),y+a],[v+(i+1)*s*k(a),y+a],[v+(i+1)*s*k(b),y+b],[v+i*s*k(b),y+b])}});return d};
+const tiles=(x,y,w,h,to=h)=>{let d='',v=w/2+x;const rows=[];for(let yy=0,g=34;yy<to;yy+=g,g*=1.26)rows.push([yy,Math.min(to,yy+g)]);rows.forEach(([a,b],j)=>{const k=t=>1+t/h*.75;for(let i=-16;i<16;i++)if((i+j)%2===0){const s=78;d+=P([v+i*s*k(a),y+a],[v+(i+1)*s*k(a),y+a],[v+(i+1)*s*k(b),y+b],[v+i*s*k(b),y+b])}});return d};
 function win(p,c,x,y,w,h,o={}){ // window with a view; origin top-left of the glass
   const ar=o.arch?w*.42:0,D=(m)=>ar?`M${x-m} ${y+h+m}V${y+ar}C${x-m} ${y-ar*.32-m} ${x+w+m} ${y-ar*.32-m} ${x+w+m} ${y+ar}V${y+h+m}Z`:R(x-m,y-m,w+2*m,h+2*m,m?10:3),q=mulberry(o.seed||3),X=[[R(x-9,y+h*.35,w+18,h,0),c.sky[1],h*.2]];
   p.f(D(18),o.frame||c.wood,{sh:9});

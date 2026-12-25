@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Bear café</title>
-<meta name="claude:search" content="A cozy point-and-click café game in a painted storybook style. Walk in through the café door, sit at the pink table, order a drink and something to eat from a bear, and get a little note with your food. For a computer, played with a mouse or a keyboard.">
+<meta name="claude:search" content="A cozy point-and-click café game in a painted storybook style. Walk in through the café door, sit at the pink table, order a drink and something to eat from a bear, and get a little note with your food. For phones, tablets and computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Lora:wght@600&family=Patrick+Hand&display=swap">
 <style>
 :root{color-scheme:light;--ink:#4b2a1e;--cream:#fcedcf;--teal:#4f9a8e;--deep:#2c675d;--wood:#8a4d31;--pink:#efaa9e;--red:#cf5d4a}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%}body{margin:0;background:#e6b27c;color:var(--ink);font:600 16px/1.3 'Baloo 2',ui-rounded,system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
-/* everything on the stage is measured in --u, one unit of the 1600 by 900 picture */
-#stage{position:relative;width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9;overflow:hidden;background:#f1cf97;--u:calc(min(100vw,177.78vh)/1600)}
+/* everything on the stage is measured in --u, one unit of the 1600 by 900 picture. game.js sets it, and the size of the stage, to fit the screen */
+#stage{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#f1cf97;--u:calc(min(100vw,177.78vh)/1600)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .spot{position:absolute;border-radius:calc(var(--u)*22)}
 :focus{outline:none}:focus-visible{outline:max(3px,calc(var(--u)*5)) solid #fffaf0;outline-offset:calc(var(--u)*4);box-shadow:0 0 0 max(6px,calc(var(--u)*10)) var(--ink)}
 .tag{position:absolute;transform:translate(-50%,-100%);background:var(--cream);border-radius:999px;padding:calc(var(--u)*7) calc(var(--u)*24) calc(var(--u)*5);font-size:max(13px,calc(var(--u)*27));font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 calc(var(--u)*4) 0 #b9764c}
-#say{position:absolute;left:66%;top:13.6%;width:26.5%;height:16%;display:grid;place-content:center;text-align:center;font-size:max(12px,calc(var(--u)*34));font-weight:700;line-height:1.15}
+#say{position:absolute;display:grid;place-content:center;text-align:center;font-size:max(12px,calc(var(--u)*34*var(--k,1)));font-weight:700;line-height:1.15}
 /* the button styles. Buttons.now sets data-buttons on the stage, where --u is, and the samples in Settings set their own */
 [data-buttons]{--btn:var(--cream);--btnOver:#fffaf0;--btnInk:var(--ink);--btnR:999px;--btnLine:none;--btnShade:0 calc(var(--u)*5) 0 #b9764c;--small:var(--cream);--smallShade:0 calc(var(--u)*4) 0 #b9764c}
 [data-buttons=line]{--btnR:calc(var(--u)*17);--btnLine:max(1px,calc(var(--u)*2.4)) solid #8a5a40;--smallShade:inset 0 0 0 calc(var(--u)*4) var(--cream),inset 0 0 0 calc(var(--u)*6.4) #8a5a40,0 calc(var(--u)*4) 0 #b9764c}
@@ -28,16 +28,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 [data-buttons=sign] .pill:hover:not(:disabled){background:#438a7f;box-shadow:inset 0 0 0 calc(var(--u)*5) #438a7f,inset 0 0 0 calc(var(--u)*7.5) var(--cream)}
 [data-buttons=sign] .pill:disabled{background:#cdb9a0;color:#6b4a38;text-shadow:none;border-color:#b08a68;box-shadow:none}
 #after{position:absolute;left:0;right:0;bottom:2.4%;display:flex;gap:calc(var(--u)*22);justify-content:center}
-#sound,#gear{position:absolute;right:1.4%;top:2.4%;width:max(40px,calc(var(--u)*62));aspect-ratio:1;border-radius:50%;background:var(--small);display:grid;place-items:center;box-shadow:var(--smallShade)}
-#gear{right:calc(1.4% + max(48px,var(--u)*76))}
+#sound,#gear{position:absolute;right:max(10px,calc(var(--u)*22));top:max(10px,calc(var(--u)*22));width:max(40px,calc(var(--u)*62));aspect-ratio:1;border-radius:50%;background:var(--small);display:grid;place-items:center;box-shadow:var(--smallShade)}
+#gear{right:calc(max(10px,var(--u)*22) + max(48px,var(--u)*76))}
 #sound svg,#gear svg{width:56%;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#home{position:absolute;left:1.4%;top:2.4%;height:max(40px,calc(var(--u)*62));border-radius:999px;background:var(--small);display:flex;align-items:center;gap:calc(var(--u)*10);padding:0 calc(var(--u)*26) 0 calc(var(--u)*18);font-size:max(13px,calc(var(--u)*27));font-weight:700;white-space:nowrap;box-shadow:var(--smallShade)}
+#home{position:absolute;left:max(10px,calc(var(--u)*22));top:max(10px,calc(var(--u)*22));height:max(40px,calc(var(--u)*62));border-radius:999px;background:var(--small);display:flex;align-items:center;gap:calc(var(--u)*10);padding:0 calc(var(--u)*26) 0 calc(var(--u)*18);font-size:max(13px,calc(var(--u)*27));font-weight:700;white-space:nowrap;box-shadow:var(--smallShade)}
 #home:hover,#sound:hover,#gear:hover{background:#fffaf0}#home svg{height:56%;aspect-ratio:1;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #veil{position:absolute;inset:0;background:#4b2a1e99;border-radius:0;cursor:default}
-#menu{position:absolute;inset:0;animation:rise .32s cubic-bezier(.2,1.2,.4,1)}#menu>img{position:absolute;pointer-events:none}
+#menu{position:absolute;inset:0;animation:rise .32s cubic-bezier(.2,1.2,.4,1)}#sheet{position:absolute;left:50%;top:50%;width:calc(var(--u)*1600);height:calc(var(--u)*900);transform:translate(-50%,-50%)}#cardImg{position:absolute;pointer-events:none}.head{display:none}
 @keyframes rise{from{transform:translateY(5%) scale(.96);opacity:0}}
 /* the words and pictures of the menu lie on the painted sheet, each at its own place on the stage */
-#menu{font-family:var(--menu-font)}#words span{position:absolute;white-space:nowrap;line-height:1;font-size:max(12px,calc(var(--u)*var(--s)));transform:translateY(-50%);pointer-events:none}#words .center{transform:translate(-50%,-50%)}
+#sheet{font-family:var(--menu-font)}#words span{position:absolute;white-space:nowrap;line-height:1;font-size:max(12px,calc(var(--u)*var(--s)));transform:translateY(-50%);pointer-events:none}#words .center{transform:translate(-50%,-50%)}
 .item{position:absolute;text-align:left;border-radius:calc(var(--u)*18)}.item>*{position:absolute;pointer-events:none}
 .item .swash{inset:0;width:100%;height:100%;opacity:0}.item .tick{right:3%;top:4%;width:calc(var(--u)*36);opacity:0}.item.drink .tick{top:6%;width:calc(var(--u)*28)}
 .item b,.item small{display:flex;align-items:center;white-space:nowrap;line-height:1}.item b{font-size:max(12px,calc(var(--u)*var(--name)));font-weight:600}.item{color:var(--menu-ink)}
@@ -45,11 +45,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* the chalkboard centers its lines, and what is picked turns dark on yellow */
 .mid .item b,.mid .item small{justify-content:center}.mid .item small i{flex:none;border:0;min-width:calc(var(--u)*8);margin:0}.mid .item b{font-weight:400}.mid .item small{font-weight:400}.mid .item[aria-pressed=true],.mid .item[aria-pressed=true] small,.mid .item[aria-pressed=true] small span{color:var(--ink)}
 .item:hover .swash{opacity:.38}.item[aria-pressed=true] .swash,.item[aria-pressed=true] .tick{opacity:1}
-@media(max-height:480px),(max-width:760px){.item small span:first-child,#words .extra{display:none}.item b,.item small{font-size:11px}.item b{margin-top:-2px}.item small span:last-child{font-size:11px}}
+@media(max-height:480px),(max-width:760px){#stage:not(.upright) :is(.item small span:first-child,#words .extra){display:none}#stage:not(.upright) :is(.item b,.item small,.item small span:last-child){font-size:11px}#stage:not(.upright) .item b{margin-top:-2px}#stage:not(.upright) #order{min-height:36px}}
 #order{position:absolute;left:50%;top:95.2%;transform:translate(-50%,-50%);min-width:14%;padding:calc(var(--u)*13) calc(var(--u)*30) calc(var(--u)*10);font-family:'Baloo 2',ui-rounded,system-ui,sans-serif}
 [data-buttons=sign] #order{padding:calc(var(--u)*7) calc(var(--u)*30) calc(var(--u)*5)}
 /* while the menu is open the round buttons stand beside the sheet */
-#menu:not([hidden])~#home{width:max(40px,calc(var(--u)*62));padding:0;gap:0;justify-content:center;font-size:0}#menu:not([hidden])~#gear{right:1.4%;top:calc(2.4% + max(48px,var(--u)*76))}
+#menu:not([hidden])~#home{width:max(40px,calc(var(--u)*62));padding:0;gap:0;justify-content:center;font-size:0}#stage:not(.upright) #menu:not([hidden])~#gear{right:max(10px,calc(var(--u)*22));top:calc(max(10px,var(--u)*22) + max(48px,var(--u)*76))}
 #shut{position:absolute;left:89.7%;top:6.2%;transform:translate(-50%,-50%);width:max(34px,calc(var(--u)*58));aspect-ratio:1;border-radius:50%;background:var(--small);box-shadow:var(--smallShade)}
 #shut::before,#shut::after{content:"";position:absolute;left:28%;right:28%;top:47%;height:9%;border-radius:9px;background:var(--ink);transform:rotate(45deg)}#shut::after{transform:rotate(-45deg)}#shut:hover{background:#fffaf0}
 #away{position:fixed;inset:0;cursor:zoom-out}#plates button{cursor:zoom-in}
@@ -82,7 +82,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#f1cf97;font-size:max(17px,calc(var(--u)*36));font-weight:700}
 #load i{display:block;width:220px;height:14px;border-radius:9px;background:var(--cream);overflow:hidden}#load b{display:block;height:100%;width:0;background:var(--wood);border-radius:9px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#turn{display:none}@media(orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:12%;text-align:center;font-size:18px}}
+/* on an upright screen the menu is one long sheet in columns. Each menu keeps its own paper, frame and letters */
+.upright #sheet{--paper:#fdf6e6;--edge:#fdf6e6;--line:#4b2a1e;--band:#ad7043;--bandInk:#fffaf0;left:10px;right:10px;top:max(62px,calc(var(--u)*106));bottom:10px;width:auto;height:auto;transform:none;max-width:720px;margin:0 auto;display:flex;flex-direction:column;background:var(--paper);border:7px solid var(--edge);border-radius:10px;box-shadow:0 5px 0 #5a2d1455,inset 0 0 0 1.5px var(--line),inset 0 0 0 4px var(--paper),inset 0 0 0 5px var(--line)}
+.upright [data-sheet=chalk] #sheet{--paper:#3a4d43;--edge:#8a4d31;--line:#fdf3dc55;--band:transparent;--bandInk:#fdf3dc}.upright [data-sheet=book] #sheet{--edge:#4f9a8e;--line:transparent;--band:transparent;--bandInk:#4b2a1e}.upright [data-sheet=shelf] #sheet{--paper:#f3dcb4;--edge:#8a4d31;--line:transparent;--band:#4f9a8e}
+.upright #cardImg,.upright #words{display:none}.upright .head{display:block;margin:0;text-align:center;font-weight:600;line-height:1.1}.upright h2.head{flex:none;padding:16px 44px 8px;font-size:clamp(25px,7.4vw,42px);color:var(--menu-ink)}.upright h3.head{grid-column:1/-1;margin:4px 0;padding:4px;font-size:clamp(16px,4.4vw,22px);background:var(--band);color:var(--bandInk)}
+.upright #list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 8px;padding:4px 2px 10px}.upright #list section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.upright .item{position:relative;inset:auto!important;width:auto!important;height:auto!important;display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:12px;text-align:center}.upright .item>*{position:relative;inset:auto!important;width:auto!important;height:auto!important}
+.upright .item .dish{height:clamp(50px,7.6dvh,96px)!important;max-width:88%;object-fit:contain}.upright .item .swash{position:absolute;inset:0!important;width:100%!important;height:100%!important}.upright .item .tick{position:absolute;inset:4px 6px auto auto!important;width:24px!important}
+.upright .item b{display:block;white-space:normal;font-size:clamp(13px,3.5vw,20px);line-height:1.12;margin-top:4px}.upright .item small{display:block;font-size:clamp(13px,3.4vw,18px);line-height:1.25}.upright .item small span:first-child,.upright .item small i{display:none}
+.upright #order{position:static;transform:none;flex:none;align-self:center;min-width:44%;margin:8px 0 14px;font-size:18px;padding:12px 28px 9px}.upright #shut{left:auto;right:6px;top:6px;transform:none;width:40px}
 @media(prefers-reduced-motion:reduce){#menu{animation:none}}
 </style></head><body>
 <main id="stage" aria-label="Bear café">
@@ -97,9 +105,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
  <div id="plates" hidden></div>
  <button id="away" aria-label="Back to the table" hidden></button><button class="spot" id="bite" aria-label="Take a bite" hidden></button><div class="tag" id="eatTag" aria-hidden="true" hidden></div>
  <div id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
-  <button id="veil" aria-label="Close the menu" tabindex="-1"></button><img id="cardImg" alt="">
-  <div id="words"></div><section id="foods" aria-label="Food"></section><section id="drinks" aria-label="Drinks"></section>
-  <button class="pill" id="order" disabled>Order</button><button id="shut" aria-label="Close the menu"></button>
+  <button id="veil" aria-label="Close the menu" tabindex="-1"></button><div id="sheet"><img id="cardImg" alt=""><h2 class="head">Café menu</h2>
+  <div id="words"></div><div id="list"><section id="foods" aria-label="Food"></section><section id="drinks" aria-label="Drinks"></section></div>
+  <button class="pill" id="order" disabled>Order</button><button id="shut" aria-label="Close the menu"></button></div>
  </div>
  <button id="big" class="spot" style="inset:0;border-radius:0" aria-label="A note that says love from kk. Press to put it back." hidden></button>
  <button id="home" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5.5h5.5M5.6 10.2A7.6 7.6 0 1 1 4.6 14"/></svg>Start over</button>
@@ -111,6 +119,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <dialog id="settings" aria-labelledby="setTitle"><header><h2 id="setTitle">Settings</h2><div role="tablist" aria-label="Settings"><button role="tab" id="tabScenes" aria-controls="paneScenes" aria-selected="true">Scenes</button><button role="tab" id="tabAssets" aria-controls="paneAssets" aria-selected="false" tabindex="-1">Assets</button><button role="tab" id="tabMenus" aria-controls="paneMenus" aria-selected="false" tabindex="-1">Menus</button><button role="tab" id="tabButtons" aria-controls="paneButtons" aria-selected="false" tabindex="-1">Buttons</button><button role="tab" id="tabSounds" aria-controls="paneSounds" aria-selected="false" tabindex="-1">Sounds</button><button role="tab" id="tabHistory" aria-controls="paneHistory" aria-selected="false" tabindex="-1">History</button></div><div class="backs"><button id="undoLook">Undo last change</button><button id="firstLook">Original café</button></div><button id="shutSettings" aria-label="Close settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
 <div id="paneScenes" role="tabpanel" aria-labelledby="tabScenes"><p>Pick a scene to go there.</p><div id="scenes"></div></div><div id="paneAssets" role="tabpanel" aria-labelledby="tabAssets" hidden><p id="noAssets" hidden>The assets panel did not open here. Please reload the page.</p><iframe id="assets" title="Assets"></iframe></div><div id="paneMenus" role="tabpanel" aria-labelledby="tabMenus" hidden><p>Pick the menu for the café. <button id="tryMenu">Open it at the table</button></p><div id="menus"></div></div><div id="paneButtons" role="tabpanel" aria-labelledby="tabButtons" hidden><p>Pick a style for Play and the other big buttons.</p><div id="buttons"></div></div><div id="paneSounds" role="tabpanel" aria-labelledby="tabSounds" hidden><p>Pick one to hear it. The café keeps the last one you picked.</p><div id="sounds"></div><button id="quiet" hidden>Stop</button></div>
 <div id="paneHistory" role="tabpanel" aria-labelledby="tabHistory" hidden><section><h3>Your versions</h3><p>Every time you change something and close Settings, it is saved here. Versions stay in this browser.</p><form id="keep"><input id="keepName" maxlength="60" aria-label="A name for this version" placeholder="Name this version" autocomplete="off"><button>Save version</button></form><p id="full" role="alert" hidden>This browser has no room left, so the version was not saved.</p><ul id="versions"></ul></section><section><h3>Your prompts</h3><p>Everything you asked for since the game was built, newest first.</p><ul id="prompts"></ul></section></div>
-<div id="painting" role="status" hidden><p>Painting your café</p><i><b></b></i></div></dialog><p id="turn">Turn your phone sideways to play.</p>
+<div id="painting" role="status" hidden><p>Painting your café</p><i><b></b></i></div></dialog>
 <script src="boxes.js"></script><script src="live.js"></script><script src="look.js"></script><script src="sound.js"></script><script src="menus.js"></script><script src="buttons.js"></script><script src="history.js"></script><script src="game.js"></script>
 </body></html>
