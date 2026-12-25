@@ -1,0 +1,1 @@
+node -e 'const fs=require("fs"),o={};for(const f of fs.readdirSync("boxes").sort())o[f.slice(0,-5)]=JSON.parse(fs.readFileSync("boxes/"+f));fs.writeFileSync("../boxes.js","// where each picture sits in its 1600 by 900 scene: x, y, width, height\nwindow.BOXES="+JSON.stringify(o).replace(/\],/g,"],\n")+";\n")'

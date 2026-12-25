@@ -1,0 +1,7 @@
+// node pieces.js id…  paints pictures of single pieces for the assets panel (assets/pieces) and lists them in assets/index.html
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const ids=process.argv.slice(2),b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+__dirname+'/bake.html');
+const r=await p.evaluate(ids=>{const o={};for(const[set,L]of Art.PIECES)for(const[id,name,f]of L)if(ids.includes(id)){const c=Art.piece(f);o[id]={set,name,url:c.toDataURL('image/webp',.9),w:c.width,h:c.height}}return o},ids);
+const F=__dirname+'/../assets/index.html';let s=fs.readFileSync(F,'utf8');const at=s.indexOf('const SETS='),end=s.indexOf(';let PIECES',at),line=s.slice(at+11,end),tail=line.match(/;?\s*$/)[0],SETS=JSON.parse(line.slice(0,line.length-tail.length));
+const walk=(L,fn)=>{for(const g of L){if(Array.isArray(g)&&typeof g[0]==='string'&&Array.isArray(g[1]))fn(g);else if(Array.isArray(g))walk(g,fn)}};
+for(const id in r){const q=r[id];fs.writeFileSync(__dirname+'/../assets/pieces/'+id+'.webp',Buffer.from(q.url.split(',')[1],'base64'));let hit=0;walk(SETS,([,L])=>L.forEach(e=>{if(e[0]===id){e.splice(1,3,q.name,q.w,q.h);hit=1}}));if(!hit)walk(SETS,([n,L])=>{if(n===q.set){L.push([id,q.name,q.w,q.h]);hit=2}});console.log(id,q.w,q.h,hit)}
+s=s.slice(0,at+11)+JSON.stringify(SETS)+tail+s.slice(end);fs.writeFileSync(F,s);await b.close()})()

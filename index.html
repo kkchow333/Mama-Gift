@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bear café</title>
+<meta name="claude:search" content="A cozy point-and-click café game in a painted storybook style. Walk in through the café door, sit at the pink table, order a drink and something to eat from a bear, and get a little note with your food. For a computer, played with a mouse or a keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Lora:wght@600&family=Patrick+Hand&display=swap">
+<style>
+:root{color-scheme:light;--ink:#4b2a1e;--cream:#fcedcf;--teal:#4f9a8e;--deep:#2c675d;--wood:#8a4d31;--pink:#efaa9e;--red:#cf5d4a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:#e6b27c;color:var(--ink);font:600 16px/1.3 'Baloo 2',ui-rounded,system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
+/* everything on the stage is measured in --u, one unit of the 1600 by 900 picture */
+#stage{position:relative;width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9;overflow:hidden;background:#f1cf97;--u:calc(min(100vw,177.78vh)/1600)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.spot{position:absolute;border-radius:calc(var(--u)*22)}
+:focus{outline:none}:focus-visible{outline:max(3px,calc(var(--u)*5)) solid #fffaf0;outline-offset:calc(var(--u)*4);box-shadow:0 0 0 max(6px,calc(var(--u)*10)) var(--ink)}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--cream);border-radius:999px;padding:calc(var(--u)*7) calc(var(--u)*24) calc(var(--u)*5);font-size:max(13px,calc(var(--u)*27));font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 calc(var(--u)*4) 0 #b9764c}
+#say{position:absolute;left:66%;top:13.6%;width:26.5%;height:16%;display:grid;place-content:center;text-align:center;font-size:max(12px,calc(var(--u)*34));font-weight:700;line-height:1.15}
+/* the button styles. Buttons.now sets data-buttons on the stage, where --u is, and the samples in Settings set their own */
+[data-buttons]{--btn:var(--cream);--btnOver:#fffaf0;--btnInk:var(--ink);--btnR:999px;--btnLine:none;--btnShade:0 calc(var(--u)*5) 0 #b9764c;--small:var(--cream);--smallShade:0 calc(var(--u)*4) 0 #b9764c}
+[data-buttons=line]{--btnR:calc(var(--u)*17);--btnLine:max(1px,calc(var(--u)*2.4)) solid #8a5a40;--smallShade:inset 0 0 0 calc(var(--u)*4) var(--cream),inset 0 0 0 calc(var(--u)*6.4) #8a5a40,0 calc(var(--u)*4) 0 #b9764c}
+[data-buttons=line] .pill:active:not(:disabled){translate:0 calc(var(--u)*4);box-shadow:0 calc(var(--u)*1) 0 #b9764c}
+[data-buttons=oat]{--btn:#ecd3a8;--btnOver:#f5e2c0;--btnShade:none;--small:#ecd3a8;--smallShade:none}
+[data-buttons=cocoa]{--btn:#5e3a2a;--btnOver:#734b38;--btnInk:var(--cream);--btnShade:0 calc(var(--u)*5) 0 #33190f}
+.pill{position:relative;display:inline-block;background:var(--btn);color:var(--btnInk);border-radius:var(--btnR);padding:calc(var(--u)*18) calc(var(--u)*42) calc(var(--u)*14);font-size:max(13px,calc(var(--u)*29));font-weight:700;box-shadow:var(--btnShade)}
+.pill::after{content:"";position:absolute;inset:calc(var(--u)*6);border:var(--btnLine);border-radius:calc(var(--u)*11);pointer-events:none}
+.pill:hover:not(:disabled){background:var(--btnOver)}.pill:disabled{background:#e3cfac;color:#6b4a38;box-shadow:none;cursor:default}
+[data-buttons=sign] .pill{background:var(--teal);color:#fffaf0;border-radius:calc(var(--u)*24);padding:calc(var(--u)*13) calc(var(--u)*34) calc(var(--u)*10);text-shadow:0 1px 0 var(--deep);border:calc(var(--u)*7) solid var(--wood);box-shadow:inset 0 0 0 calc(var(--u)*5) var(--teal),inset 0 0 0 calc(var(--u)*7.5) #fcedcfcc}
+[data-buttons=sign] .pill:hover:not(:disabled){background:#438a7f;box-shadow:inset 0 0 0 calc(var(--u)*5) #438a7f,inset 0 0 0 calc(var(--u)*7.5) var(--cream)}
+[data-buttons=sign] .pill:disabled{background:#cdb9a0;color:#6b4a38;text-shadow:none;border-color:#b08a68;box-shadow:none}
+#after{position:absolute;left:0;right:0;bottom:2.4%;display:flex;gap:calc(var(--u)*22);justify-content:center}
+#sound,#gear{position:absolute;right:1.4%;top:2.4%;width:max(40px,calc(var(--u)*62));aspect-ratio:1;border-radius:50%;background:var(--small);display:grid;place-items:center;box-shadow:var(--smallShade)}
+#gear{right:calc(1.4% + max(48px,var(--u)*76))}
+#sound svg,#gear svg{width:56%;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#home{position:absolute;left:1.4%;top:2.4%;height:max(40px,calc(var(--u)*62));border-radius:999px;background:var(--small);display:flex;align-items:center;gap:calc(var(--u)*10);padding:0 calc(var(--u)*26) 0 calc(var(--u)*18);font-size:max(13px,calc(var(--u)*27));font-weight:700;white-space:nowrap;box-shadow:var(--smallShade)}
+#home:hover,#sound:hover,#gear:hover{background:#fffaf0}#home svg{height:56%;aspect-ratio:1;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#veil{position:absolute;inset:0;background:#4b2a1e99;border-radius:0;cursor:default}
+#menu{position:absolute;inset:0;animation:rise .32s cubic-bezier(.2,1.2,.4,1)}#menu>img{position:absolute;pointer-events:none}
+@keyframes rise{from{transform:translateY(5%) scale(.96);opacity:0}}
+/* the words and pictures of the menu lie on the painted sheet, each at its own place on the stage */
+#menu{font-family:var(--menu-font)}#words span{position:absolute;white-space:nowrap;line-height:1;font-size:max(12px,calc(var(--u)*var(--s)));transform:translateY(-50%);pointer-events:none}#words .center{transform:translate(-50%,-50%)}
+.item{position:absolute;text-align:left;border-radius:calc(var(--u)*18)}.item>*{position:absolute;pointer-events:none}
+.item .swash{inset:0;width:100%;height:100%;opacity:0}.item .tick{right:3%;top:4%;width:calc(var(--u)*36);opacity:0}.item.drink .tick{top:6%;width:calc(var(--u)*28)}
+.item b,.item small{display:flex;align-items:center;white-space:nowrap;line-height:1}.item b{font-size:max(12px,calc(var(--u)*var(--name)));font-weight:600}.item{color:var(--menu-ink)}
+.item small{font-size:max(12px,calc(var(--u)*var(--line)));font-weight:600;color:var(--menu-soft)}.item small i{flex:1;min-width:calc(var(--u)*10);margin:.35em calc(var(--u)*6) 0;border-bottom:max(1px,calc(var(--u)*1.8)) dotted #a5794f}.item small span:last-child{font-size:1.12em;color:var(--menu-ink)}
+/* the chalkboard centers its lines, and what is picked turns dark on yellow */
+.mid .item b,.mid .item small{justify-content:center}.mid .item small i{flex:none;border:0;min-width:calc(var(--u)*8);margin:0}.mid .item b{font-weight:400}.mid .item small{font-weight:400}.mid .item[aria-pressed=true],.mid .item[aria-pressed=true] small,.mid .item[aria-pressed=true] small span{color:var(--ink)}
+.item:hover .swash{opacity:.38}.item[aria-pressed=true] .swash,.item[aria-pressed=true] .tick{opacity:1}
+@media(max-height:480px),(max-width:760px){.item small span:first-child,#words .extra{display:none}.item b,.item small{font-size:11px}.item b{margin-top:-2px}.item small span:last-child{font-size:11px}}
+#order{position:absolute;left:50%;top:95.2%;transform:translate(-50%,-50%);min-width:14%;padding:calc(var(--u)*13) calc(var(--u)*30) calc(var(--u)*10);font-family:'Baloo 2',ui-rounded,system-ui,sans-serif}
+[data-buttons=sign] #order{padding:calc(var(--u)*7) calc(var(--u)*30) calc(var(--u)*5)}
+/* while the menu is open the round buttons stand beside the sheet */
+#menu:not([hidden])~#home{width:max(40px,calc(var(--u)*62));padding:0;gap:0;justify-content:center;font-size:0}#menu:not([hidden])~#gear{right:1.4%;top:calc(2.4% + max(48px,var(--u)*76))}
+#shut{position:absolute;left:89.7%;top:6.2%;transform:translate(-50%,-50%);width:max(34px,calc(var(--u)*58));aspect-ratio:1;border-radius:50%;background:var(--small);box-shadow:var(--smallShade)}
+#shut::before,#shut::after{content:"";position:absolute;left:28%;right:28%;top:47%;height:9%;border-radius:9px;background:var(--ink);transform:rotate(45deg)}#shut::after{transform:rotate(-45deg)}#shut:hover{background:#fffaf0}
+#away{position:fixed;inset:0;cursor:zoom-out}#plates button{cursor:zoom-in}
+/* on a full table a dish only takes clicks where it is, not beside its top */
+#plates .slim:not(:focus-visible){clip-path:polygon(24% 0,76% 0,100% 62%,100% 100%,0 100%,0 62%)}
+#settings{width:min(1240px,100vw - 32px);height:min(900px,100dvh - 32px);max-width:none;max-height:none;border:0;border-radius:24px;padding:0;background:#fbe6c0;color:var(--ink);overflow:hidden;font-size:17px}#settings[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#settings::backdrop{background:#4b2a1e99}
+#settings header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px 16px 12px 24px}#settings h2{margin:0;font-size:26px;line-height:1.1}
+[role=tablist]{max-width:100%;overflow-x:auto;scrollbar-width:none;display:flex;gap:4px;background:#f3d39c;border-radius:24px;padding:4px}[role=tab]{flex:none;min-height:44px;padding:0 18px;border-radius:22px}[role=tab]:hover{background:#fbe6c0}[role=tab][aria-selected=true]{background:#fffaf0;box-shadow:0 1px 4px #5a2d1440}
+#settings header{position:relative;padding-right:76px}#shutSettings{position:absolute;right:16px;top:14px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fffaf0;box-shadow:0 3px 0 #b9764c}#shutSettings:hover{background:#fff3d6}#shutSettings svg{width:24px;fill:none;stroke:var(--ink);stroke-width:2.8;stroke-linecap:round}
+.backs{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}.backs button{min-height:44px;padding:0 18px;border-radius:22px;background:#fffaf0;box-shadow:0 0 0 2px #e3bd86}.backs button:hover:enabled{background:#fff3d6}.backs button:disabled{opacity:.5;cursor:default}
+@media(max-width:480px){.backs{margin-left:0}.backs button{padding:0 12px}}
+#paneMenus{overflow:auto;padding:4px 24px 28px}#paneMenus p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:0 0 14px}#tryMenu{min-height:44px;padding:0 22px;border-radius:22px;background:#fffaf0;box-shadow:0 0 0 2px #e3bd86}#tryMenu:hover{background:#fff3d6}
+#menus{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:18px}#menus button{text-align:left;border-radius:16px;padding:8px 8px 10px;background:#fffaf0;box-shadow:0 0 0 2px #e3bd86}#menus button:hover{background:#fff3d6}#menus button[aria-pressed=true]{background:#ffe27a;box-shadow:0 0 0 3px #c98f1c}#menus canvas{position:static;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#8a6a55}#menus b,#menus small{display:block;padding:0 6px;line-height:1.3}#menus b{padding-top:8px;font-size:20px}#menus small{font-size:16px;font-weight:500}
+#paneScenes{overflow:auto;padding:4px 24px 28px}#paneScenes p{margin:0 0 14px}#scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px}#scenes button{text-align:left;border-radius:16px;padding:8px 8px 6px;background:#fffaf0;box-shadow:0 0 0 2px #e3bd86}#scenes button:hover{box-shadow:0 0 0 3px var(--red)}#scenes canvas{position:static;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#f1cf97}#scenes span{display:block;padding:6px 6px 2px;line-height:1.25}
+#paneSounds{overflow:auto;padding:4px 24px 28px}#paneSounds p{margin:0 0 14px}#sounds{display:grid;gap:12px;max-width:760px}#sounds button{display:grid;grid-template-columns:44px 1fr;column-gap:16px;align-items:center;text-align:left;border-radius:16px;padding:14px 18px;background:#fffaf0;box-shadow:0 0 0 2px #e3bd86}#sounds button:hover{background:#fff3d6}#sounds button[aria-pressed=true]{background:#ffe27a;box-shadow:0 0 0 3px #c98f1c}#sounds svg{grid-row:span 2;width:44px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#sounds b{font-size:20px}#sounds small{font-size:16px;font-weight:500}#quiet{margin-top:16px;min-height:44px;padding:0 24px;border-radius:22px;background:#fffaf0;box-shadow:0 0 0 2px #e3bd86}
+#paneButtons{overflow:auto;padding:4px 24px 28px}#paneButtons p{margin:0 0 14px}#buttons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+#buttons>button{display:flex;flex-direction:column;text-align:left;border-radius:16px;padding:8px 8px 10px;background:#fffaf0;box-shadow:0 0 0 2px #e3bd86}#buttons>button:hover{background:#fff3d6}#buttons>button[aria-pressed=true]{background:#ffe27a;box-shadow:0 0 0 3px #c98f1c}
+#buttons canvas{position:static;width:100%;height:auto;aspect-ratio:5/2;border-radius:10px 10px 0 0;background:#f1cf97}#buttons b,#buttons small{display:block;padding:0 6px;line-height:1.3}#buttons b{padding-top:8px;font-size:20px}#buttons small{font-size:16px;font-weight:500}
+.sample{align-self:stretch;--u:.56px;display:flex;justify-content:center;gap:12px;padding:12px 8px 14px;background:#e6b27c;border-radius:0 0 10px 10px}
+#paneHistory{overflow:auto;padding:4px 24px 28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px 36px;align-content:start}#paneHistory[hidden]{display:none}#paneHistory h3{margin:0 0 4px;font-size:21px}#paneHistory p{margin:0 0 12px;font-weight:500}
+#keep{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}#keepName{flex:1 1 200px;min-width:0;min-height:44px;border:0;border-radius:22px;padding:0 18px;font:inherit;color:inherit;background:#fffaf0;box-shadow:0 0 0 2px #c99a62}#keepName::placeholder{color:#7d5a46;opacity:1}
+#keep button,#versions button{min-height:44px;padding:0 20px;border-radius:22px;background:#fffaf0;box-shadow:0 0 0 2px #e3bd86;white-space:nowrap}#keep button{background:#5e3a2a;color:#fffaf0;box-shadow:none}#keep button:hover{background:#4b2a1e}#versions button:hover{background:#fff3d6}
+#versions,#prompts,#prompts ol{list-style:none;margin:0;padding:0}#versions{display:grid;gap:12px}#versions li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:8px 14px 12px 8px;background:#fffaf0;border-radius:16px}#versions li.on{background:#ffe27a}
+#versions img,#versions .dabs{grid-column:1/-1;display:flex;width:100%;border-radius:10px;overflow:hidden;aspect-ratio:32/9;object-fit:cover}#versions .dabs{aspect-ratio:auto;height:34px}.dabs i{flex:1}#versions b,#versions small{display:block;padding-left:6px;overflow-wrap:anywhere}#versions small{font-weight:500;font-size:15px}
+#prompts h4{margin:18px 0 8px;font-size:17px}#prompts>li:first-child h4{margin-top:0}#prompts ol{display:grid;gap:10px}#prompts ol li{background:#fffaf0;border-radius:16px;padding:12px 16px}#prompts q{quotes:none;display:block;white-space:pre-line;overflow-wrap:anywhere}#prompts small{display:block;margin-top:6px;font-weight:500;font-size:15px}
+#paneAssets,#assets{width:100%;height:100%;border:0;display:block;min-height:0}
+#noAssets{margin:0;padding:4px 24px 10px}#noAssets a{color:#2c675d}
+#painting{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#fbe6c0f2;font-size:22px;text-align:center}#painting p{margin:0}#painting.bad i{display:none}
+#painting i{display:block;width:240px;height:14px;border-radius:9px;background:#fffaf0;overflow:hidden}#painting b{display:block;height:100%;width:0;background:var(--wood)}
+#load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#f1cf97;font-size:max(17px,calc(var(--u)*36));font-weight:700}
+#load i{display:block;width:220px;height:14px;border-radius:9px;background:var(--cream);overflow:hidden}#load b{display:block;height:100%;width:0;background:var(--wood);border-radius:9px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#turn{display:none}@media(orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:12%;text-align:center;font-size:18px}}
+@media(prefers-reduced-motion:reduce){#menu{animation:none}}
+</style></head><body>
+<main id="stage" aria-label="Bear café">
+ <canvas id="cv" aria-hidden="true"></canvas>
+ <button class="spot" id="door" aria-label="Go in through the café door" hidden></button>
+ <button class="spot" id="play" aria-label="Play" hidden></button>
+ <button class="spot" id="chair" aria-label="Sit here, on the pink chair" hidden></button><div class="tag" id="chairTag" aria-hidden="true" hidden>Sit here</div>
+ <button class="spot" id="card" aria-label="Open the menu" hidden></button><div class="tag" id="cardTag" aria-hidden="true" hidden>Open the menu</div>
+ <div id="say" aria-hidden="true" hidden></div>
+ <button class="spot" id="note" aria-label="Read the note: love from kk" hidden></button>
+ <div id="after" hidden><button class="pill" id="again">Order again</button><button class="pill" id="leave">Go outside</button></div>
+ <div id="plates" hidden></div>
+ <button id="away" aria-label="Back to the table" hidden></button><button class="spot" id="bite" aria-label="Take a bite" hidden></button><div class="tag" id="eatTag" aria-hidden="true" hidden></div>
+ <div id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <button id="veil" aria-label="Close the menu" tabindex="-1"></button><img id="cardImg" alt="">
+  <div id="words"></div><section id="foods" aria-label="Food"></section><section id="drinks" aria-label="Drinks"></section>
+  <button class="pill" id="order" disabled>Order</button><button id="shut" aria-label="Close the menu"></button>
+ </div>
+ <button id="big" class="spot" style="inset:0;border-radius:0" aria-label="A note that says love from kk. Press to put it back." hidden></button>
+ <button id="home" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5.5h5.5M5.6 10.2A7.6 7.6 0 1 1 4.6 14"/></svg>Start over</button>
+ <button id="sound" aria-pressed="true" aria-label="Sound" hidden><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z"/><path id="waves" d="M16 9q2 3 0 6M18.6 6.6q3.8 5.4 0 10.8"/><path id="mute" d="M16.5 9.5l5 5M21.5 9.5l-5 5" hidden style="display:none"/></svg></button>
+ <button id="gear" aria-label="Settings" hidden><svg viewBox="0 0 24 24"><g stroke="none" fill="#4b2a1e"><path fill-rule="evenodd" d="M10 1.8h4l.6 3 1.7.7 2.5-1.7 2.8 2.8-1.7 2.5.7 1.7 3 .6v4l-3 .6-.7 1.7 1.7 2.5-2.8 2.8-2.5-1.7-1.7.7-.6 3h-4l-.6-3-1.7-.7-2.5 1.7-2.8-2.8 1.7-2.5-.7-1.7-3-.6v-4l3-.6.7-1.7-1.7-2.5 2.8-2.8 2.5 1.7 1.7-.7zM12 8.4a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" transform="translate(.6 -.4) scale(.95)"/></g></svg></button>
+ <div id="load">Opening the café<i><b></b></i></div>
+ <p class="sr" id="live" role="status"></p>
+</main>
+<dialog id="settings" aria-labelledby="setTitle"><header><h2 id="setTitle">Settings</h2><div role="tablist" aria-label="Settings"><button role="tab" id="tabScenes" aria-controls="paneScenes" aria-selected="true">Scenes</button><button role="tab" id="tabAssets" aria-controls="paneAssets" aria-selected="false" tabindex="-1">Assets</button><button role="tab" id="tabMenus" aria-controls="paneMenus" aria-selected="false" tabindex="-1">Menus</button><button role="tab" id="tabButtons" aria-controls="paneButtons" aria-selected="false" tabindex="-1">Buttons</button><button role="tab" id="tabSounds" aria-controls="paneSounds" aria-selected="false" tabindex="-1">Sounds</button><button role="tab" id="tabHistory" aria-controls="paneHistory" aria-selected="false" tabindex="-1">History</button></div><div class="backs"><button id="undoLook">Undo last change</button><button id="firstLook">Original café</button></div><button id="shutSettings" aria-label="Close settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+<div id="paneScenes" role="tabpanel" aria-labelledby="tabScenes"><p>Pick a scene to go there.</p><div id="scenes"></div></div><div id="paneAssets" role="tabpanel" aria-labelledby="tabAssets" hidden><p id="noAssets" hidden>The assets panel did not open here. Please reload the page.</p><iframe id="assets" title="Assets"></iframe></div><div id="paneMenus" role="tabpanel" aria-labelledby="tabMenus" hidden><p>Pick the menu for the café. <button id="tryMenu">Open it at the table</button></p><div id="menus"></div></div><div id="paneButtons" role="tabpanel" aria-labelledby="tabButtons" hidden><p>Pick a style for Play and the other big buttons.</p><div id="buttons"></div></div><div id="paneSounds" role="tabpanel" aria-labelledby="tabSounds" hidden><p>Pick one to hear it. The café keeps the last one you picked.</p><div id="sounds"></div><button id="quiet" hidden>Stop</button></div>
+<div id="paneHistory" role="tabpanel" aria-labelledby="tabHistory" hidden><section><h3>Your versions</h3><p>Every time you change something and close Settings, it is saved here. Versions stay in this browser.</p><form id="keep"><input id="keepName" maxlength="60" aria-label="A name for this version" placeholder="Name this version" autocomplete="off"><button>Save version</button></form><p id="full" role="alert" hidden>This browser has no room left, so the version was not saved.</p><ul id="versions"></ul></section><section><h3>Your prompts</h3><p>Everything you asked for since the game was built, newest first.</p><ul id="prompts"></ul></section></div>
+<div id="painting" role="status" hidden><p>Painting your café</p><i><b></b></i></div></dialog><p id="turn">Turn your phone sideways to play.</p>
+<script src="boxes.js"></script><script src="live.js"></script><script src="look.js"></script><script src="sound.js"></script><script src="menus.js"></script><script src="buttons.js"></script><script src="history.js"></script><script src="game.js"></script>
+</body></html>
