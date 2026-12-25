@@ -3,9 +3,9 @@
 window.Buttons=(()=>{
  const KEY='cafe-buttons-1',INK='#4b2a1e',CREAM='#fcedcf',SHADE='#b9764c',X=796,Y=828;
  const list=[
+  {id:'line',name:'Thin line',about:'The same soft edge as Soft cream, with a fine brown line inside.',box:[676,782,240,92]},
   {id:'cream',name:'Soft cream',about:'Cream and round, like the settings and sound buttons.',box:[676,782,240,92]},
   {id:'round',name:'Round',about:'Play is one round button with an arrow. The rest are cream.',box:[736,768,120,120]},
-  {id:'line',name:'Thin line',about:'The same soft edge as Soft cream, with a fine brown line inside.',box:[676,782,240,92]},
   {id:'oat',name:'Oat',about:'Flat, warm beige with no shadow. The quietest one.',box:[684,786,224,84]},
   {id:'cocoa',name:'Cocoa',about:'Dark brown with cream letters, like the menu on the table.',box:[676,782,240,92]},
   {id:'sign',name:'Painted sign',about:'The green wooden sign the café had before.',box:[660,782,272,92]}];

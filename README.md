@@ -2,7 +2,9 @@
 
 A cozy little browser game. Walk in through the café door, sit at the pink table, order as much as you like from a bear, and eat it bite by bite.
 
-## Play it
+Play it here: https://kkchow333.github.io/Mama-Gift/
+
+## Run it yourself
 
 The game is plain HTML, CSS and JavaScript, with nothing to install or build. It has to be opened through a web server, because browsers block parts of it when `index.html` is opened as a file:
 
