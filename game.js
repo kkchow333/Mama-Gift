@@ -426,7 +426,7 @@ $('#buttons').append(...Buttons.list.map(s=>{const b=document.createElement('but
 const paintButtons=()=>{const all=document.createElement('canvas');all.width=2400;all.height=1350;preview(all,{st:'out',bare:1,v:{}});for(const b of $('#buttons').children){const q=b.firstChild.getContext('2d');q.setTransform(1,0,0,1,0,0);q.drawImage(all,744,982,900,360,0,0,900,360);q.setTransform(1.5,0,0,1.5,-744,-982);if(!Buttons.draw(q,b.dataset.id)){const[x,y,w,h]=B.play;q.drawImage(IMG.play,x,y,w,h)}}useButtons(Buttons.now.id)};
 // ---- the history: versions of the café, kept in this browser, and the prompts from history.js
 const OLD='cafe-versions-1',MOST=40,mark=s=>JSON.stringify([Look.peek(s.look),s.menu,s.sound,s.buttons]);
-const state=()=>({look:Look.copy(),menu:sheet.id,sound:Sound.choice,buttons:Buttons.now.id}),ORIGINAL={id:0,name:'Original café',look:{},menu:FIRST_MENU,sound:'now',buttons:Buttons.list[0].id};
+const state=()=>({look:Look.copy(),menu:sheet.id,sound:Sound.choice,buttons:Buttons.now.id}),ORIGINAL={id:0,name:'Original café',look:{},menu:FIRST_MENU,sound:'cozy',buttons:Buttons.list[0].id};
 const stored=()=>{try{const l=JSON.parse(localStorage.getItem(OLD));if(Array.isArray(l))return l.filter(o=>o&&o.look&&o.id)}catch(e){}return null};let versions=stored();
 // a full browser drops the pictures first
 const store=()=>{for(const l of[versions,versions.map(({pic,...o})=>o)])try{localStorage.setItem(OLD,JSON.stringify(l));return true}catch(e){}return false};
