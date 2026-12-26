@@ -366,7 +366,7 @@ $('#sound').onclick=()=>{const on=!Sound.on;Sound.start();Sound.set(on);$('#soun
 
 // a tap on an animal, or on the bear at the table. Buttons lie on top of the canvas, so they always win
 const under=e=>{const q=cv.getBoundingClientRect(),x=F.x+(e.clientX-q.left)/q.width*F.w,y=F.y+(e.clientY-q.top)/q.height*F.h,L=st==='ask'||st==='served'?['big']:TAP[st]||[];return L.find(n=>['body','head'].some(q=>{const b=B[n+'-'+q],[X,Y]=at[n]||[0,0];return b&&x-X>b[0]&&x-X<b[0]+b[2]&&y-Y>b[1]&&y-Y<b[1]+b[3]}))};
-cv.addEventListener('pointermove',e=>cv.style.cursor=under(e)?'pointer':'');
+cv.addEventListener('pointermove',e=>cv.classList.toggle('hand',!!under(e)));
 cv.addEventListener('pointerdown',e=>{const n=under(e);if(n&&!hello(n)){poked[n]=T;Sound.start();Sound.pop()}});
 
 // ---- settings: a preview of every scene, and the assets panel
@@ -424,16 +424,22 @@ const placePlay=()=>{const p=playAt(),b=Buttons.now.box;place('#play',[p.x+(b[0]
 const useButtons=id=>{Buttons.use(id);placePlay();for(const b of $('#buttons').children)b.setAttribute('aria-pressed',b.dataset.id===id)};
 $('#buttons').append(...Buttons.list.map(s=>{const b=document.createElement('button'),c=document.createElement('canvas'),d=document.createElement('span'),n=document.createElement('b'),t=document.createElement('small');c.width=900;c.height=360;b.dataset.id=s.id;d.dataset.buttons=s.id;d.className='sample';d.ariaHidden='true';for(const w of['Order','Order again']){const e=document.createElement('span');e.className='pill';e.textContent=w;d.append(e)}n.textContent=s.name;t.textContent=s.about;b.append(c,d,n,t);b.onclick=()=>{useButtons(s.id);Sound.start();Sound.pop()};return b}));
 const paintButtons=()=>{const all=document.createElement('canvas');all.width=2400;all.height=1350;preview(all,{st:'out',bare:1,v:{}});for(const b of $('#buttons').children){const q=b.firstChild.getContext('2d');q.setTransform(1,0,0,1,0,0);q.drawImage(all,744,982,900,360,0,0,900,360);q.setTransform(1.5,0,0,1.5,-744,-982);if(!Buttons.draw(q,b.dataset.id)){const[x,y,w,h]=B.play;q.drawImage(IMG.play,x,y,w,h)}}useButtons(Buttons.now.id)};
+// the cursors: each card shows both drawings, large. The mouse turns into the cursor of the card it is over
+const paintCursors=()=>{for(const b of $('#cursors').children){b.setAttribute('aria-pressed',b.dataset.id===Cursors.now.id);b.querySelector('.sample').dataset.buttons=Buttons.now.id}};
+const useCursor=id=>{Cursors.use(id);paintCursors()};
+$('#cursors').append(...Cursors.list.map(s=>{const b=document.createElement('button'),c=document.createElement('canvas'),d=document.createElement('span'),e=document.createElement('span'),n=document.createElement('b'),t=document.createElement('small'),q=c.getContext('2d');c.width=600;c.height=260;b.dataset.id=s.id;
+ q.fillStyle='#e6b27c';q.fillRect(0,0,600,260);if(!Cursors.draw(q,s.id,false,80,34,190)||!Cursors.draw(q,s.id,true,340,34,190)){const a=new Path2D('M0 0V96L23 76L38 110L54 103L39 70H69Z');q.lineWidth=8;q.lineJoin='round';q.translate(268,72);q.strokeStyle='#fff';q.stroke(a);q.fillStyle='#222';q.fill(a)}
+ d.className='sample';d.ariaHidden='true';e.className='pill try';e.textContent='Try it here';d.append(e);n.textContent=s.name;t.textContent=s.about;b.append(c,d,n,t);b.onclick=()=>{useCursor(s.id);Sound.start();Sound.pop()};return b}));
 // ---- the history: versions of the café, kept in this browser, and the prompts from history.js
-const OLD='cafe-versions-1',MOST=40,mark=s=>JSON.stringify([Look.peek(s.look),s.menu,s.sound,s.buttons]);
-const state=()=>({look:Look.copy(),menu:sheet.id,sound:Sound.choice,buttons:Buttons.now.id}),ORIGINAL={id:0,name:'Original café',look:{},menu:FIRST_MENU,sound:'cozy',buttons:Buttons.list[0].id};
+const OLD='cafe-versions-1',MOST=40,mark=s=>JSON.stringify([Look.peek(s.look),s.menu,s.sound,s.buttons,s.cursor||Cursors.list[0].id]);
+const state=()=>({look:Look.copy(),menu:sheet.id,sound:Sound.choice,buttons:Buttons.now.id,cursor:Cursors.now.id}),ORIGINAL={id:0,name:'Original café',look:{},menu:FIRST_MENU,sound:'cozy',buttons:Buttons.list[0].id,cursor:Cursors.list[0].id};
 const stored=()=>{try{const l=JSON.parse(localStorage.getItem(OLD));if(Array.isArray(l))return l.filter(o=>o&&o.look&&o.id)}catch(e){}return null};let versions=stored();
 // a full browser drops the pictures first
 const store=()=>{for(const l of[versions,versions.map(({pic,...o})=>o)])try{localStorage.setItem(OLD,JSON.stringify(l));return true}catch(e){}return false};
 // looks that were saved before there was a history come along
 if(!versions){versions=[];for(const look of Look.past()){const o={...ORIGINAL,id:versions.length+1,name:'Earlier look',look};if(![ORIGINAL,...versions].some(q=>mark(q)===mark(o)))versions.unshift(o)}if(versions.length)store()}
-const PARTS={pal:'colors',shelf:'shelf',win:'window',view:'window view',pic:'pictures',chair:'chair',tree:'tree',petal:'petals',light:'light',menu:'menu',sound:'sounds',buttons:'buttons'};
-const flat=s=>{const l=Look.peek(s.look);return{pal:JSON.stringify(l.pal),...l.wall,tree:l.tree,petal:l.petal,light:l.light,menu:s.menu,sound:s.sound,buttons:s.buttons}};
+const PARTS={pal:'colors',shelf:'shelf',win:'window',view:'window view',pic:'pictures',chair:'chair',tree:'tree',petal:'petals',light:'light',menu:'menu',sound:'sounds',buttons:'buttons',cursor:'cursor'};
+const flat=s=>{const l=Look.peek(s.look);return{pal:JSON.stringify(l.pal),...l.wall,tree:l.tree,petal:l.petal,light:l.light,menu:s.menu,sound:s.sound,buttons:s.buttons,cursor:s.cursor||Cursors.list[0].id}};
 const changes=(a,b)=>{const x=flat(a),y=flat(b),L=Object.keys(PARTS).filter(k=>x[k]!==y[k]).map(k=>PARTS[k]);return'New '+(L.length>4?L.slice(0,3).join(', ')+' and more':L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L[0])};
 const snap=()=>{const c=document.createElement('canvas'),t=document.createElement('canvas'),q=c.getContext('2d');c.width=640;c.height=180;t.width=960;t.height=540;[SCENES[0],SCENES[2]].forEach((s,i)=>{preview(t,s);q.imageSmoothingQuality='high';q.drawImage(t,i*320,0,320,180)});return c.toDataURL('image/jpeg',.72)};
 let last=null; // what the café looked like when the settings were opened, to name what changed since
@@ -442,7 +448,7 @@ const keep=name=>{versions=stored()||versions;const s=state(),m=mark(s),had=vers
  const o={id:Math.max(0,...versions.map(q=>q.id))+1,at:Date.now(),name:name||changes(last&&mark(last)!==m?last:ORIGINAL,s),...(name?{mine:1}:{}),...s};try{o.pic=snap()}catch(e){}versions=[o,...versions];
  // the oldest one that saved itself makes room first
  while(versions.length>MOST){const i=versions.findLastIndex(q=>!q.mine);versions.splice(i>0?i:versions.length-1,1)}return store()};
-const bring=async s=>{$('#paneHistory').inert=true;try{if(!await repaint())return;keep();useButtons(s.buttons);useMenu(Menus.list.find(m=>m.id===s.menu)||sheet);if(s.sound!==Sound.choice)Sound.pick(s.sound);await goBack(()=>Look.restore(s.look));last=state()}finally{$('#paneHistory').inert=false}$('#versions .on')?.focus();$('#live').textContent=s.name+' is in the café now.'};
+const bring=async s=>{$('#paneHistory').inert=true;try{if(!await repaint())return;keep();useButtons(s.buttons);useCursor(s.cursor);useMenu(Menus.list.find(m=>m.id===s.menu)||sheet);if(s.sound!==Sound.choice)Sound.pick(s.sound);await goBack(()=>Look.restore(s.look));last=state()}finally{$('#paneHistory').inert=false}$('#versions .on')?.focus();$('#live').textContent=s.name+' is in the café now.'};
 const day=d=>d.toLocaleDateString(undefined,{month:'long',day:'numeric'}),hour=d=>d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const paintHistory=()=>{const m=mark(state());$('#versions').replaceChildren(...[...versions,ORIGINAL].map(s=>{const li=document.createElement('li'),d=document.createElement('div'),n=document.createElement('b'),t=document.createElement('small'),on=mark(s)===m;
   if(s.pic&&s.pic.startsWith('data:image/jpeg')){const i=new Image;i.alt='';i.src=s.pic;li.append(i)}else{const q=document.createElement('span');q.className='dabs';for(const k of Object.values(Look.peek(s.look).pal)){const i=document.createElement('i');i.style.background=k;q.append(i)}li.append(q)}
@@ -452,15 +458,15 @@ const paintHistory=()=>{const m=mark(state());$('#versions').replaceChildren(...
   const li=document.createElement('li'),q=document.createElement('q'),t=document.createElement('small');q.textContent=text;t.textContent=hour(d)+(pics?` · with ${pics===1?'a picture':pics+' pictures'}`:'')+' · '+did;li.append(q,t);days.get(k).append(li)}};
 $('#keep').onsubmit=async e=>{e.preventDefault();if(!await repaint())return;const n=$('#keepName').value.trim(),m=mark(state()),ok=n||![ORIGINAL,...versions].some(q=>mark(q)===m)?keep(n||'My café'):true;$('#full').hidden=ok;if(ok){$('#keepName').value='';$('#live').textContent='Saved.'}paintHistory()};
 $('#settings').addEventListener('close',()=>keep());
-const TABS=['Scenes','Assets','Menus','Buttons','Sounds','History'];
+const TABS=['Scenes','Assets','Menus','Buttons','Cursors','Sounds','History'];
 async function tab(n){if(n!=='Sounds')endTaste();for(const k of TABS){$('#tab'+k).setAttribute('aria-selected',String(k===n));$('#tab'+k).tabIndex=k===n?0:-1;$('#pane'+k).hidden=k!==n}
- if(n==='Assets'){const f=$('#assets');if(!f.src){f.src='assets/index.html';setTimeout(()=>{$('#noAssets').hidden=told},15000)}}else if(n==='Sounds')paintSounds();else if(await repaint()){if(n==='Menus'){await document.fonts?.ready;paintMenus()}else if(n==='Buttons'){await document.fonts?.ready;paintButtons()}else if(n==='History'){$('#full').hidden=true;paintHistory()}else previews()}}
+ if(n==='Assets'){const f=$('#assets');if(!f.src){f.onload=()=>Cursors.reach(f);f.src='assets/index.html';setTimeout(()=>{$('#noAssets').hidden=told},15000)}}else if(n==='Sounds')paintSounds();else if(n==='Cursors')paintCursors();else if(await repaint()){if(n==='Menus'){await document.fonts?.ready;paintMenus()}else if(n==='Buttons'){await document.fonts?.ready;paintButtons()}else if(n==='History'){$('#full').hidden=true;paintHistory()}else previews()}}
 for(const k of TABS)$('#tab'+k).onclick=()=>tab(k);
 $('#settings [role=tablist]').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=TABS[(TABS.findIndex(k=>$('#tab'+k).getAttribute('aria-selected')==='true')+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length];tab(n);$('#tab'+n).focus()}});
 // going back: one change at a time, or all the way to the look the café came with
 let before=null,picked=-1e4;const backs=()=>{$('#undoLook').disabled=!Look.past().length;$('#firstLook').disabled=Look.isFirst()};
 const goBack=async how=>{if(told)await latest();how();const old=$('#assets'),f=old.cloneNode(),on=$('#tabAssets').getAttribute('aria-selected')==='true';told=false;heard();f.removeAttribute('src');old.replaceWith(f);picked=-1e4;before={sig:Look.sig(),copy:Look.copy()};backs();
- if(on){f.src='assets/index.html';await repaint()}else await tab(TABS.find(k=>$('#tab'+k).getAttribute('aria-selected')==='true'))};
+ if(on){f.onload=()=>Cursors.reach(f);f.src='assets/index.html';await repaint()}else await tab(TABS.find(k=>$('#tab'+k).getAttribute('aria-selected')==='true'))};
 $('#undoLook').onclick=()=>goBack(Look.undo);$('#firstLook').onclick=()=>goBack(Look.original);
 $('#gear').onclick=()=>{last=state();before={sig:Look.sig(),copy:Look.copy()};backs();$('#settings').showModal();tab('Scenes')};
 const closeSettings=async()=>{if(await repaint())$('#settings').close()};

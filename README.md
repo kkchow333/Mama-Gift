@@ -19,7 +19,7 @@ Then open http://localhost:8000. It fits phones, tablets and computers, and work
 | Path | What it is |
 | --- | --- |
 | `index.html`, `game.js` | The page and the visit itself |
-| `menus.js`, `buttons.js`, `sound.js`, `look.js` | Menus, button styles, sounds, and the café's look |
+| `menus.js`, `buttons.js`, `cursors.js`, `sound.js`, `look.js` | Menus, button styles, cursors, sounds, and the café's look |
 | `live.js` | The petals that move on the street |
 | `img/`, `boxes.js` | The painted pictures, and where each one sits |
 | `assets/`, `art.js` | The assets panel in Settings, and the code that repaints the café |
